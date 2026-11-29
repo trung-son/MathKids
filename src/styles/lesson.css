@@ -1,0 +1,399 @@
+/* ================== Khung bài giảng ================== */
+.lesson-hero__actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+.lesson-progress {
+  position: sticky; top: var(--topbar-h); z-index: 15;
+  background: var(--glass-strong); backdrop-filter: blur(8px);
+  padding: var(--sp-2) 0 0; margin-bottom: var(--sp-3);
+}
+.lesson-progress__bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-2); }
+.lesson-progress .section-nav { margin-bottom: 0; }
+.section-nav a.is-seen { background: var(--accent-50); border-color: var(--ok-border); color: var(--ok-text); }
+
+.lesson-section__seen {
+  margin-left: auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff;
+  display: inline-grid; place-items: center; font-size: 0.85rem;
+}
+.lesson-section .lead { font-size: var(--fs-lg); font-weight: 700; }
+
+.objective-list, .theory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.objective-list li { position: relative; padding: 10px 14px 10px 44px; background: var(--bg); border-radius: var(--r-md); font-weight: 600; }
+.objective-list li::before {
+  content: '✓'; position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800;
+}
+.theory-list li {
+  display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3) var(--sp-4);
+  background: var(--secondary-50); border: 2px dashed var(--warn-border-soft); border-radius: var(--r-md); font-weight: 700; line-height: 1.5;
+}
+
+/* Khám phá – từng bước */
+.stepper__dots { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.stepper__dot {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface);
+  font-weight: 800; font-size: var(--fs-sm); color: var(--text-muted);
+}
+.stepper__dot.is-past { background: var(--primary-50); border-color: var(--info-border); color: var(--primary-600); }
+.stepper__dot.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.stepper__card { padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg); background: linear-gradient(160deg, var(--tc-soft, var(--primary-50)), var(--surface) 70%); animation: fadeUp 280ms ease both; }
+.stepper__card h3 { margin-bottom: var(--sp-2); }
+.stepper__text p { margin: 0 0 6px; font-size: var(--fs-lg); line-height: 1.5; }
+.stepper__sgk { display: inline-block; margin-top: var(--sp-3); font-weight: 700; font-size: var(--fs-sm); }
+.stepper__nav { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-3); }
+
+/* Ví dụ */
+.example-card { padding: var(--sp-4) var(--sp-5); border: 2px solid var(--border); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: var(--sp-3); }
+.example-card__head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.example-card__num { background: var(--secondary); color: var(--on-secondary); font-weight: 800; font-size: var(--fs-xs); padding: 2px 10px; border-radius: var(--r-pill); }
+.example-card__problem { font-size: var(--fs-lg); font-weight: 700; margin: 0; }
+.example-card__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.example-card__steps li { display: flex; gap: var(--sp-3); align-items: baseline; padding: 8px 12px; background: var(--bg); border-radius: var(--r-sm); animation: fadeUp 250ms ease both; }
+.example-card__step { flex-shrink: 0; font-size: var(--fs-xs); font-weight: 800; color: var(--primary-600); background: var(--primary-50); padding: 2px 8px; border-radius: var(--r-pill); }
+.example-card__answer { font-weight: 800; font-size: var(--fs-lg); padding: var(--sp-3) var(--sp-4); background: var(--accent-50); border-radius: var(--r-md); color: var(--ok-strong); animation: pop 350ms var(--ease); }
+
+/* Câu hỏi trong bài */
+.quiz-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.quiz { padding: var(--sp-4); border: 2px solid var(--border); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: var(--sp-3); background: var(--surface); }
+.quiz.is-ok { border-color: var(--accent); background: linear-gradient(180deg, var(--surface), var(--accent-50)); }
+.quiz.is-bad { border-color: var(--danger-border); background: linear-gradient(180deg, var(--surface), var(--danger-50)); }
+.quiz__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.quiz__label { font-family: var(--font-display); font-weight: 800; color: var(--primary-600); }
+.quiz .question__prompt { font-size: var(--fs-md); }
+.quiz .expr { font-size: 1.5rem; padding: var(--sp-3); }
+.quiz .column-calc { font-size: 1.8rem; padding: var(--sp-3) var(--sp-6); }
+.quiz__hint { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--secondary-50); font-size: var(--fs-sm); }
+.quiz__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.quiz__feedback { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+
+/* SGK */
+.sgk-focus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.sgk-focus__link { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 14px; border-radius: var(--r-md); background: var(--bg); color: var(--text); font-weight: 600; }
+.sgk-focus__link:hover { background: var(--c-teal-soft); }
+.sgk-focus__link span:nth-child(2) { flex: 1; }
+.sgk-focus__page { font-family: var(--font-display); font-weight: 800; color: var(--c-teal); white-space: nowrap; }
+
+.finish-card { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; background: linear-gradient(135deg, var(--secondary-50), var(--surface)); border-color: var(--secondary); }
+.finish-card.is-done { background: linear-gradient(135deg, var(--accent-50), var(--surface)); border-color: var(--accent); }
+.finish-card h2 { margin: 0; font-size: var(--fs-lg); }
+.finish-card__icon { font-size: 2.6rem; animation: pop 600ms var(--ease); }
+.verify-note { text-align: center; margin: 0; }
+
+.pending-lesson { display: flex; gap: var(--sp-5); align-items: flex-start; flex-wrap: wrap; }
+.pending-lesson__icon { font-size: 3rem; }
+.pending-lesson > div:last-child { flex: 1; min-width: 240px; }
+
+/* ================== Hình minh hoạ ================== */
+.fig { margin: var(--sp-3) 0 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.fig figcaption { font-weight: 800; color: var(--text-muted); font-size: var(--fs-sm); text-align: center; }
+
+.fig-tens__row { display: flex; gap: var(--sp-5); align-items: flex-end; flex-wrap: wrap; justify-content: center; }
+.fig-tens__group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: var(--r-md); background: #fff; border: 2px solid #ffe2b3; }
+.fig-tens__group--ones { border-color: #c8ecd9; }
+.fig-tens__labels { display: flex; gap: var(--sp-5); font-size: var(--fs-sm); }
+.fig-tens__labels span { background: var(--bg); padding: 2px 12px; border-radius: var(--r-pill); }
+
+.fig-nl { width: 100%; }
+.fig-nl__scroll { width: 100%; overflow-x: auto; display: flex; }
+/* Căn giữa bằng margin auto: tia số vừa khung thì ở giữa; dài hơn khung thì bắt đầu từ trái và cuộn được tới số đầu tiên
+   (justify-content: center làm phần bên trái tràn ra ngoài vùng cuộn, không xem được). */
+.fig-nl__scroll > svg { margin: 0 auto; flex-shrink: 0; }
+
+.fig-parts { flex-direction: row; justify-content: center; align-items: flex-start; flex-wrap: wrap; gap: var(--sp-3); }
+.fig-parts__item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fig-parts__num {
+  width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: #fff;
+  border: 3px solid var(--primary); font-family: var(--font-display); font-weight: 800; font-size: 1.5rem;
+}
+.fig-parts__arrow { color: var(--primary); font-weight: 800; }
+.fig-parts__label { background: var(--secondary); color: #4a3200; font-weight: 800; font-size: var(--fs-sm); padding: 4px 12px; border-radius: var(--r-pill); white-space: nowrap; }
+.fig-parts__op { font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; line-height: 58px; }
+
+.fig-col { gap: 6px; font-family: var(--font-display); font-weight: 800; font-size: 2rem; padding: var(--sp-3) var(--sp-6); background: var(--bg); border-radius: var(--r-lg); align-self: center; }
+
+.fig-cmp { align-items: stretch; gap: var(--sp-2); width: 100%; max-width: 560px; align-self: center; }
+.fig-cmp__row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--sp-2); }
+.fig-cmp__label { font-weight: 800; font-size: var(--fs-sm); }
+.fig-cmp__label small { color: var(--text-muted); }
+.fig-cmp__cells { display: grid; gap: 4px; }
+.fig-cmp__cells span { text-align: center; font-size: clamp(1.1rem, 4vw, 1.7rem); padding: 4px 0; border-radius: 8px; background: var(--bg); }
+.fig-cmp__cells span.is-extra { background: var(--secondary-50); outline: 2px dashed var(--secondary); }
+
+.fig-math { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; background: var(--bg); padding: var(--sp-3) var(--sp-5); border-radius: var(--r-lg); align-items: flex-start; gap: 2px; align-self: center; }
+.fig-math .is-last { color: var(--primary-600); font-weight: 800; }
+
+.fig-split__eq { font-family: var(--font-display); font-size: 1.4rem; color: var(--text); }
+
+.fig-groups__wrap { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
+.fig-groups__g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px; font-size: 1.15rem; }
+.fig-groups__g.is-ten { border: 2px dashed var(--secondary); border-radius: var(--r-md); background: var(--secondary-50); }
+
+.fig-cards { flex-direction: row; justify-content: center; gap: var(--sp-3); }
+.fig-cards__card {
+  width: 56px; height: 72px; display: grid; place-items: center; border-radius: 12px; background: #fff;
+  border: 3px solid var(--accent); font-family: var(--font-display); font-weight: 800; font-size: 2rem; color: var(--accent-600);
+  box-shadow: 0 4px 0 #b7e8d2; transform: rotate(-3deg);
+}
+.fig-cards__card:nth-child(2) { transform: rotate(3deg); }
+
+.fig-bars { width: 100%; max-width: 520px; align-self: center; align-items: stretch; }
+.fig-bars__row { display: grid; grid-template-columns: 90px 1fr; gap: var(--sp-2); align-items: center; }
+.fig-bars__label { font-weight: 800; font-size: var(--fs-sm); }
+.fig-bars__track { background: var(--bg); border-radius: 8px; }
+.fig-bars__bar { height: 34px; border-radius: 8px; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; white-space: nowrap; min-width: 64px; }
+
+.fig-table { width: 100%; overflow-x: auto; align-items: stretch; }
+.fig-table table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 560px; margin: 0 auto; border: 2px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.fig-table th { background: var(--primary-50); color: var(--primary-600); font-size: var(--fs-sm); padding: 8px; }
+.fig-table td { padding: 8px; text-align: center; border-top: 1px solid var(--border); font-weight: 700; }
+.fig-table td:first-child { font-family: var(--font-display); font-size: 1.2rem; color: var(--primary-600); }
+
+.fig-sol { background: #fffdf6; border: 2px solid #f7cf8c; border-radius: var(--r-md); padding: var(--sp-3) var(--sp-5); font-weight: 700; align-self: center; gap: 4px; }
+.fig-sol__title { font-style: italic; font-weight: 800; }
+.fig-sol__ans { font-style: italic; color: var(--accent-600); font-weight: 800; }
+
+.fig-emoji { font-size: 2.2rem; letter-spacing: 4px; text-align: center; }
+
+@media (max-width: 760px) {
+  .lesson-hero__actions { width: 100%; }
+  .lesson-hero__actions .btn { flex: 1; }
+  .lesson-progress { top: var(--topbar-h); }
+  .stepper__card { padding: var(--sp-3) var(--sp-4); }
+  .stepper__text p { font-size: var(--fs-md); }
+  .fig-col { font-size: 1.6rem; padding: var(--sp-3) var(--sp-4); }
+  .fig-math { font-size: 1.15rem; padding: var(--sp-3); }
+  .fig-cmp__row, .fig-bars__row { grid-template-columns: 72px 1fr; }
+  .example-card { padding: var(--sp-3); }
+}
+
+.lesson-item__tag { color: var(--accent-600); font-weight: 800; }
+.knowledge-summary { flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .lesson-progress__detail { display: none; }
+  .lesson-progress__bar { padding: 6px 12px; margin-bottom: 6px; }
+  .lesson-progress .section-nav { padding-bottom: 6px; }
+  .lesson-progress .section-nav a { padding: 4px 10px; font-size: var(--fs-xs); }
+}
+
+/* Khung 10 ô */
+.fig-tf__row { display: flex; gap: var(--sp-4); flex-wrap: wrap; justify-content: center; }
+.fig-tf__frame { display: grid; grid-template-columns: repeat(5, 30px); grid-template-rows: repeat(2, 30px); gap: 4px; padding: 6px; border: 3px solid var(--text); border-radius: 10px; background: #fff; }
+.fig-tf__cell { border-radius: 50%; background: #eef1f7; position: relative; }
+.fig-tf__cell.is-red { background: #f2667a; }
+.fig-tf__cell.is-yellow { background: #FFB547; }
+.fig-tf__cell.is-cross { background: #f9c3cb; }
+.fig-tf__cell.is-cross::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 3px; background: #26334d; transform: rotate(-35deg); border-radius: 2px; }
+
+/* Bảng cộng / trừ */
+.fig-facts__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; width: min(100%, 560px); }
+.fig-facts__grid span { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; padding: 6px 10px; border-radius: 10px; background: #fff; border: 2px solid var(--border); text-align: center; }
+.fig-facts__grid span.is-hl { border-color: var(--secondary); background: var(--secondary-50); }
+.fig-facts { width: 100%; }
+
+/* Tóm tắt */
+.fig-sum { background: #fff; border: 2px dashed var(--primary); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-5); align-items: flex-start; align-self: center; }
+.fig-sum__title { font-style: italic; font-weight: 800; color: var(--primary-600); }
+.fig-sum dl { margin: 0; display: grid; gap: 2px; }
+.fig-sum dl div { display: flex; gap: 6px; font-weight: 700; }
+.fig-sum dt { min-width: 86px; }
+.fig-sum dd { margin: 0; }
+
+
+@media (max-width: 420px) {
+  .fig-tf__frame { grid-template-columns: repeat(5, 22px); grid-template-rows: repeat(2, 22px); gap: 3px; }
+  .fig-facts__grid span { font-size: 1rem; }
+}
+
+/* Hình so sánh: co lại vừa màn hình nhỏ */
+.fig-cmp__cells span { min-width: 0; overflow: hidden; }
+@media (max-width: 520px) {
+  .fig-cmp__cells { gap: 2px; }
+  .fig-cmp__cells span { font-size: clamp(0.7rem, 3.4vw, 1.2rem); padding: 2px 0; border-radius: 5px; }
+}
+
+/* Hàng chưa biết: một khung "?" duy nhất */
+.fig-cmp__cells span.fig-cmp__unknown {
+  display: flex; align-items: center; justify-content: center; min-height: 2.1em;
+  background: #fff; outline: none; border: 2.5px dashed var(--primary); border-radius: 10px;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: var(--primary-600);
+}
+
+/* Cân đĩa, cân đồng hồ, ca lít */
+.fig-balance { width: 100%; }
+.fig-liters { align-items: stretch; width: 100%; max-width: 520px; align-self: center; }
+.fig-liters__row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.fig-liters__label { min-width: 84px; font-weight: 800; padding: 6px 12px; border-radius: 10px; background: var(--c-teal-soft); text-align: center; }
+.fig-liters__eq { font-weight: 800; color: var(--text-muted); }
+.fig-liters__jugs { display: flex; gap: 10px; flex-wrap: wrap; }
+.fig-liters__jug {
+  position: relative; width: 46px; height: 50px; display: grid; place-items: center;
+  border: 3px solid #22b5c9; border-top-width: 2px; border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(180deg, #fff 0 25%, #bfeaf1 25%); font-weight: 800; font-size: 0.85rem; color: #0f6f7c;
+}
+.fig-liters__jug::after { content: ''; position: absolute; right: -12px; top: 10px; width: 10px; height: 20px; border: 3px solid #22b5c9; border-left: 0; border-radius: 0 10px 10px 0; }
+
+/* Nhận xét (có tiêu đề) trong phần Ghi nhớ */
+.theory-list li.theory-note { background: var(--primary-50); border-color: var(--info-border); font-weight: 600; }
+.theory-note__title { display: block; color: var(--primary-600); font-family: var(--font-display); font-size: var(--fs-md); margin-bottom: 2px; }
+
+/* Nhãn tình huống giả định */
+.badge--assumed { background: var(--assumed-bg); color: var(--assumed-text); border: 1px dashed var(--assumed-border); font-weight: 700; }
+.stepper__card .badge--assumed { margin-bottom: 6px; }
+
+/* Cân bàn đồng hồ */
+.fig-bath svg { max-width: 100%; height: auto; }
+
+
+/* Bảng Chục | Đơn vị: gộp / tháo bó */
+.fig-rg { width: 100%; }
+.fig-rg__table { width: 100%; max-width: 560px; border: 2px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: #fff; }
+.fig-rg__row { display: grid; grid-template-columns: 72px 1fr 1.25fr; align-items: center; border-top: 1px dashed var(--border); }
+.fig-rg__row:first-child { border-top: 0; }
+.fig-rg__head { background: var(--primary-50); font-weight: 800; color: var(--primary-600); text-align: center; font-size: var(--fs-sm); padding: 4px 0; }
+.fig-rg__label { font-family: var(--font-display); font-weight: 800; text-align: center; font-size: var(--fs-sm); color: var(--text-muted); }
+.fig-rg__row:not(.fig-rg__head) .fig-rg__label:not(:empty) { color: var(--text); }
+.fig-rg__cell { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px; align-items: flex-end; min-height: 56px; border-left: 1px solid var(--border); }
+.fig-rg__cell svg { position: relative; }
+.fig-rg__cell svg.is-hl { outline: 2.5px dashed var(--secondary); outline-offset: 2px; border-radius: 4px; }
+.fig-rg__cell svg.is-cross { opacity: 0.3; background: linear-gradient(to top right, transparent 46%, #f2667a 46%, #f2667a 54%, transparent 54%); }
+.fig-rg__zero { color: var(--text-muted); font-weight: 800; padding: 0 6px; }
+.fig-rg__note { grid-column: 1 / -1; font-size: var(--fs-xs); font-weight: 700; color: var(--secondary-600); padding: 2px 10px 6px; background: var(--secondary-50); }
+@media (max-width: 420px) {
+  .fig-rg__row { grid-template-columns: 52px 1fr 1.3fr; }
+  .fig-rg__cell { gap: 2px; padding: 4px; }
+}
+
+/* Đặt tính dạng lưới: mỗi chữ số một cột */
+.fig-col__grid { display: grid; align-items: center; justify-items: center; column-gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.fig-col__op { color: var(--secondary-600); padding-right: 0.3em; }
+.fig-col__d { min-width: 0.6em; text-align: center; }
+.fig-col__line { width: 100%; height: 4px; background: var(--text); border-radius: 2px; margin: 4px 0; justify-self: stretch; }
+.fig-col__res { color: var(--primary-600); }
+/* Chú thích trên cột: cộng (nhớ 1) – cam; trừ (lấy 1 chục) – hồng */
+.fig-col__ann { font-size: 0.5em; line-height: 1.2; min-height: 1.2em; white-space: nowrap; }
+.fig-col__ann.is-add { color: var(--secondary-600); }
+.fig-col__ann.is-sub { color: #e0467c; }
+.fig-col__cap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; text-align: center; }
+.fig-col.is-carry .fig-col__cap { color: var(--secondary-600); }
+.fig-col.is-borrow .fig-col__cap { color: #c2336a; }
+/* Phép trừ: hai nhãn "−1" (cột chục) và "+10" (cột đơn vị) tách rời, có viền – không đọc thành một phép tính */
+.fig-col.is-borrow .fig-col__grid { column-gap: 0.28em; }
+.fig-col__ann.is-sub:not(:empty) { background: #fde8ef; border: 1.5px solid #f3a6c1; border-radius: 6px; padding: 0 0.3em; margin-bottom: 3px; }
+
+/* Hình học phẳng, thước đo */
+.fig-geo, .fig-ruler { width: 100%; }
+.fig-geo svg, .fig-ruler svg { overflow: visible; background: #fff; border-radius: var(--r-md); border: 1px solid var(--border); }
+
+/* Đồng hồ kim, đồng hồ điện tử */
+.fig-clocks { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--sp-4); }
+.fig-clocks__item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fig-clocks__label { font-weight: 800; font-size: var(--fs-sm); background: var(--bg); padding: 2px 10px; border-radius: var(--r-pill); }
+.fig-dclock { min-width: 120px; padding: 10px 16px; border-radius: 14px; background: #2f3b2f; border: 4px solid #52C99A; box-shadow: inset 0 0 0 3px #1d261d; }
+.fig-dclock span { font-family: 'Courier New', ui-monospace, monospace; font-size: 2rem; font-weight: 800; color: #b6f7a8; letter-spacing: 0.06em; }
+
+/* Tờ lịch */
+.fig-cal { width: 100%; }
+.fig-cal__sheet { width: 100%; max-width: 420px; border-radius: var(--r-md); overflow: hidden; border: 2px solid #f3a6c1; background: #fff; }
+.fig-cal__title { background: #f06ba8; color: #fff; font-family: var(--font-display); font-weight: 800; text-align: center; padding: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.fig-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.fig-cal__head { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; padding: 4px 0; background: #fde8ef; color: #8a3157; line-height: 1.1; text-align: center; }
+.fig-cal__head small { font-size: 0.6rem; font-weight: 700; }
+.fig-cal__head.is-sun { color: #d6264f; }
+.fig-cal__day { text-align: center; padding: 6px 0; font-weight: 800; border-top: 1px solid #f8d6e3; border-left: 1px solid #f8d6e3; }
+.fig-cal__day.is-sun { color: #d6264f; }
+.fig-cal__day.is-empty { background: #fafafa; }
+.fig-cal__day.is-mark { box-shadow: inset 0 0 0 3px #4F80FF; border-radius: 50%; }
+.fig-cal__day.is-hide { color: #f29d1f; background: var(--secondary-50); }
+
+/* Chuỗi phép tính (sơ đồ mũi tên) */
+.fig-chain { width: 100%; }
+.fig-chain__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; row-gap: 10px; }
+.fig-chain__node {
+  min-width: 52px; height: 52px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px;
+  background: #fff; border: 3px solid var(--primary); font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: var(--text);
+}
+.fig-chain__node.is-start { background: #e6f8f0; border-color: #52C99A; }
+.fig-chain__node.is-hide { background: var(--secondary-50); border-color: #FFB547; border-style: dashed; color: #f29d1f; }
+.fig-chain__pair { display: inline-flex; align-items: center; }
+.fig-chain__step { display: flex; flex-direction: column; align-items: center; padding: 0 6px; line-height: 1; }
+.fig-chain__op { font-weight: 800; font-size: var(--fs-sm); color: #d6264f; white-space: nowrap; }
+.fig-chain__arrow { font-size: 1.6rem; color: var(--text-muted); }
+@media (max-width: 420px) {
+  .fig-chain__node { min-width: 44px; height: 44px; font-size: 1.15rem; }
+  .fig-chain__step { padding: 0 3px; }
+}
+
+/* Nhóm đồ vật bằng nhau (phép nhân, phép chia) */
+.fig-eg { width: 100%; }
+.fig-eg__row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 100%; }
+.fig-eg__plate { max-width: 100%; height: auto; }
+.fig-eg__expr { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: var(--primary-600); }
+.fig-facts__hide { color: #f29d1f; }
+
+/* Bảng có phép tính: không ngắt dòng giữa phép tính */
+.fig-table.is-nowrap td { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.fig-table.is-nowrap th { padding-left: 6px; padding-right: 6px; }
+.fig-table td.is-measure { white-space: nowrap; }
+
+/* Hình khối (khối trụ, khối cầu, khối lập phương, khối hộp chữ nhật) */
+.fig-solids { width: 100%; }
+.fig-solids__row { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; }
+.fig-solids__item { display: flex; flex-direction: column; align-items: center; min-width: 64px; max-width: 88px; text-align: center; }
+.fig-solids__label { font-family: var(--font-display); font-weight: 800; color: #d6264f; line-height: 1.1; }
+.fig-solids__name { font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); line-height: 1.2; }
+.fig-stack svg { max-width: 100%; height: auto; }
+.fig-solids.is-pattern .fig-solids__item { min-width: 48px; }
+.fig-solids__pos { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); background: var(--bg); border-radius: var(--r-pill); padding: 0 6px; line-height: 1.4; }
+
+/* Mô hình trăm – chục – đơn vị */
+.fig-blocks { width: 100%; }
+.fig-blocks__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 10px 14px; }
+.fig-blocks__group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; max-width: 100%; }
+.fig-blocks__group.is-h { max-width: 240px; }
+.fig-blocks__group.is-o { max-width: 60px; }
+.fig-blocks__zero { font-weight: 800; color: var(--text-muted); }
+.fig-blocks__cmp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
+.fig-blocks__box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border: 2px solid var(--border); border-radius: var(--r-md); background: #fff; max-width: 100%; }
+.fig-blocks__box .fig { margin: 0; }
+.fig-blocks__num { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; color: var(--primary-600); }
+.fig-blocks__sign { font-family: var(--font-display); font-weight: 800; font-size: 2rem; color: #d6264f; }
+/* Màn hẹp: luôn xếp dọc "mô hình – dấu – mô hình" để thứ tự đọc so sánh không đổi khi xuống dòng */
+@media (max-width: 480px) { .fig-blocks__cmp { flex-direction: column; } }
+
+/* Tiền Việt Nam (minh hoạ) */
+.fig-money { width: 100%; }
+.fig-money__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fig-money__item { display: flex; flex-direction: column; align-items: center; }
+.fig-money__label { font-family: var(--font-display); font-weight: 800; color: #d6264f; }
+
+/* Đặt tính: ô "?" (tìm chữ số thích hợp); mô hình cộng/trừ hai số có kết quả */
+.fig-col__d.is-q { color: #f29d1f; background: #fff8ec; border: 2px dashed #FFB547; border-radius: 6px; line-height: 1.1; }
+.fig-blocks__result { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--ink, #26334d); margin-top: 6px; }
+
+/* Biểu đồ tranh (Chủ đề 13) */
+.fig-picto { width: 100%; }
+/* .fig căn giữa phần tử con theo nội dung → đặt bề rộng cho tiêu đề và thân biểu đồ để các cột trải đều */
+.fig-picto > .fig-picto__title, .fig-picto > .fig-picto__cols, .fig-picto > .fig-picto__rows { width: 100%; max-width: 460px; }
+.fig-picto__title { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.02em; color: #fff; background: #1f7a57; border-radius: 8px 8px 0 0; padding: 4px 8px; }
+.fig-picto__cols { display: grid; border: 2px solid var(--border); border-top: 0; background: var(--surface); }
+.fig-picto__col { display: flex; flex-direction: column; border-right: 1px dashed var(--border); min-width: 0; }
+.fig-picto__col:last-child { border-right: 0; }
+.fig-picto__stack { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 2px; padding: 6px 2px; }
+.fig-picto__icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
+.fig-picto__label { font-weight: 800; font-size: 0.85rem; text-align: center; color: var(--text); background: var(--accent-50); padding: 4px 2px; line-height: 1.2; overflow-wrap: anywhere; }
+.fig-picto__rows { border: 2px solid var(--border); border-top: 0; background: var(--surface); }
+.fig-picto__row { display: grid; grid-template-columns: minmax(4.5rem, 30%) 1fr; border-top: 1px solid var(--border); align-items: stretch; }
+.fig-picto__row .fig-picto__label { text-align: left; display: flex; align-items: center; padding: 4px 6px; }
+.fig-picto__line { display: grid; gap: 2px; padding: 4px; min-width: 0; align-items: center; }
+.fig-picto__line .fig-picto__icon { width: 100%; height: auto; max-width: 1.5rem; }
+/* Kiểu "mixed": các hình xếp xen kẽ, chưa phân loại (Chủ đề 14) */
+.fig-picto__mix { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px; border: 2px solid var(--border); border-top: 0; background: var(--surface); width: 100%; max-width: 460px; }
+.fig-picto.is-mixed > .fig-picto__mix:first-child { border-top: 2px solid var(--border); border-radius: 8px; }
+.fig-picto__mix .fig-picto__icon { width: 1.75rem; height: 1.75rem; }
+
+/* Xúc xắc, hộp bóng (Chủ đề 13) */
+.fig-dice__row, .fig-ballbox__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fig-dice__face { width: 44px; height: 44px; }
+.fig-ballbox__item { display: flex; flex-direction: column; align-items: center; }
+.fig-ballbox__svg { width: 110px; height: 70px; }
+.fig-ballbox__label { font-family: var(--font-display); font-weight: 800; color: #c2233f; }

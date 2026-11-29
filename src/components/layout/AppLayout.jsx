@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { MAIN_NAV, ACCOUNT_NAV } from '../../data/navigation.js';
+import { useProgress } from '../../context/ProgressContext.jsx';
+import ProgressBar from '../ui/ProgressBar.jsx';
+import Logo from './Logo.jsx';
+import ErrorBoundary from '../ErrorBoundary.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
+
+function SideLink({ item }) {
+  return (
+    <NavLink to={item.to} end={item.end} className="nav__link" data-color={item.color} title={item.label}>
+      <span className="nav__icon" aria-hidden="true">{item.icon}</span>
+      <span className="nav__text">{item.label}</span>
+    </NavLink>
+  );
+}
+
+export default function AppLayout() {
+  const { pathname } = useLocation();
+  const { state, completedCount, totalLessons, percent, saveFailed } = useProgress();
+  const name = state.profile.name.trim();
+
+  // Cuộn lên đầu khi đổi trang
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar" aria-label="Điều hướng chính">
+        <Logo />
+        <nav className="nav" aria-label="Mục chính">
+          {MAIN_NAV.map((item) => <SideLink key={item.to} item={item} />)}
+          <div className="nav__label">Tài khoản</div>
+          {ACCOUNT_NAV.map((item) => <SideLink key={item.to} item={item} />)}
+        </nav>
+        <div className="sidebar__foot">
+          <Link to="/ho-so" className="mini-progress card-link">
+            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+              <span>Tiến độ học</span>
+              <strong>{percent}%</strong>
+            </div>
+            <ProgressBar value={percent} size="sm" label="Tiến độ học tập" />
+            <div className="muted" style={{ marginTop: 6 }}>{completedCount}/{totalLessons} bài đã học</div>
+          </Link>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <Logo className="topbar__logo" />
+          <div className="topbar__greet">
+            Xin chào, <strong>{name || 'bạn nhỏ'}</strong> 👋
+          </div>
+          <div className="spacer" />
+          <Link to="/ho-so" className="avatar" aria-label="Hồ sơ học tập" title="Hồ sơ học tập">
+            {(name[0] || '🙂').toUpperCase()}
+          </Link>
+          <ThemeToggle />
+          <Link to="/cai-dat" className="icon-btn" aria-label="Cài đặt" title="Cài đặt">⚙️</Link>
+        </header>
+
+        <main className="content" id="noi-dung">
+          {saveFailed && (
+            <div className="notice notice--error" role="alert" style={{ marginBottom: 16 }}>
+              <span aria-hidden="true">⚠️</span>
+              <p>Trình duyệt đang chặn bộ nhớ (LocalStorage) nên tiến độ học sẽ không được lưu lại.</p>
+            </div>
+          )}
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      <nav className="bottom-nav" aria-label="Điều hướng nhanh">
+        {MAIN_NAV.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end}>
+            <span aria-hidden="true">{item.icon}</span>
+            <span>{item.short}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,323 @@
+/* ================== Trang chủ ================== */
+.hero {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: var(--sp-6);
+  padding: var(--sp-8); margin-bottom: var(--sp-6);
+  border-radius: var(--r-xl);
+  background: linear-gradient(135deg, #4f80ff 0%, #6b95ff 55%, #8fb0ff 100%);
+  color: #fff; box-shadow: var(--shadow-md);
+}
+.hero h1 { color: #fff; font-size: clamp(1.7rem, 3.4vw, 2.5rem); margin-bottom: var(--sp-3); }
+.hero p { color: rgba(255, 255, 255, 0.92); max-width: 560px; }
+.hero__text { position: relative; z-index: 1; flex: 1; }
+.hero__eyebrow {
+  display: inline-block; background: rgba(255, 255, 255, 0.2); padding: 4px 14px;
+  border-radius: var(--r-pill); font-weight: 800; font-size: var(--fs-sm); margin-bottom: var(--sp-3);
+}
+.hero__next { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); }
+.hero__mascot { position: relative; z-index: 1; flex-shrink: 0; animation: float 4s ease-in-out infinite; }
+.hero .btn--ghost { background: var(--hero-ghost-bg); border-color: transparent; }
+
+.math-decor span {
+  position: absolute; font-family: var(--font-display); font-weight: 800; opacity: 0.35;
+  animation: float 5s ease-in-out infinite; pointer-events: none;
+}
+
+.home-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--sp-4); margin-bottom: var(--sp-8); }
+.progress-card__body { display: flex; align-items: center; gap: var(--sp-6); margin: var(--sp-3) 0 var(--sp-4); flex-wrap: wrap; }
+.stat-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
+.stat-list li { display: flex; align-items: center; gap: var(--sp-3); }
+.stat-list li > span { font-size: 1.4rem; }
+.stat-list strong { font-family: var(--font-display); font-size: 1.25rem; display: block; line-height: 1.1; }
+.stat-list small { color: var(--text-muted); }
+
+.topic-card { display: flex; flex-direction: column; gap: var(--sp-4); border-top: 5px solid var(--tc); }
+.topic-card__num { font-size: var(--fs-xs); font-weight: 800; color: var(--tc); text-transform: uppercase; letter-spacing: 0.04em; }
+.topic-card__title { font-size: var(--fs-md); margin: 0; }
+.topic-card__foot { margin-top: auto; display: flex; align-items: center; gap: var(--sp-3); }
+.topic-card__foot .progress { flex: 1; }
+.topic-card .progress__bar { background: var(--tc); }
+
+.suggest-card { display: flex; flex-direction: column; gap: var(--sp-2); background: linear-gradient(160deg, var(--surface) 60%, var(--secondary-50)); }
+.suggest-card h3 { font-size: var(--fs-md); margin: 0; }
+.suggest-card__cta { margin-top: auto; font-weight: 800; color: var(--secondary-600); }
+
+.game-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.game-card__art {
+  height: 120px; display: grid; place-items: center; background: var(--tc-soft);
+  background-image: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.8) 0 10px, transparent 11px),
+    radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.6) 0 16px, transparent 17px);
+}
+.game-card__art span { font-size: 3.4rem; transition: transform var(--dur) var(--ease); }
+.game-card:hover .game-card__art span { transform: scale(1.15) rotate(-6deg); }
+.game-card__body { padding: var(--sp-4) var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-2); }
+.game-card__body h3 { margin: 0; font-size: var(--fs-md); }
+.game-card__body p { margin: 0; }
+
+.achv {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+  padding: var(--sp-4); border-radius: var(--r-lg); background: var(--surface);
+  border: 2px dashed var(--border); color: var(--text-muted);
+}
+.achv__icon { font-size: 2rem; filter: grayscale(1); opacity: 0.6; }
+.achv small { font-size: var(--fs-xs); }
+.achv.is-on { border-style: solid; border-color: var(--secondary); background: var(--secondary-50); color: var(--text); }
+.achv.is-on .achv__icon { filter: none; opacity: 1; animation: pop 500ms var(--ease); }
+
+/* ================== Kiến thức ================== */
+.knowledge-summary { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.toolbar { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--sp-5); }
+
+.topic-block { padding: 0; overflow: hidden; scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.topic-block__head {
+  width: 100%; display: flex; align-items: center; gap: var(--sp-3); text-align: left;
+  padding: var(--sp-4) var(--sp-5); border: 0; background: linear-gradient(90deg, var(--tc-soft), var(--surface) 70%);
+}
+.topic-block__head:disabled { cursor: default; }
+.topic-block__head.is-static { cursor: default; }
+.topic-block__title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topic-block__title small { font-weight: 800; color: var(--tc); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.topic-block__title strong { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.25; }
+.topic-block__count { width: 110px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.topic-block .progress__bar { background: var(--tc); }
+.chev { font-size: 1.2rem; transition: transform var(--dur); color: var(--text-muted); }
+.chev.is-open { transform: rotate(180deg); }
+
+.lesson-list { list-style: none; margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); display: flex; flex-direction: column; gap: 4px; }
+.card > .lesson-list { padding: 0; }
+.lesson-list--cards { padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--sp-3); }
+.lesson-list--cards .lesson-item { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.lesson-item { display: flex; align-items: center; gap: var(--sp-2); border-radius: var(--r-md); transition: background var(--dur); }
+.lesson-item:hover { background: var(--bg); }
+.lesson-item__link { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); color: var(--text); }
+.lesson-item__num {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  display: grid; place-items: center; font-family: var(--font-display); font-weight: 800;
+  background: var(--tc-soft, var(--primary-50)); color: var(--tc, var(--primary));
+}
+.lesson-item.is-done .lesson-item__num { background: var(--accent); color: #fff; }
+.lesson-item__body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lesson-item__title { font-weight: 700; line-height: 1.35; }
+.lesson-item__meta { font-size: var(--fs-xs); color: var(--text-muted); }
+.check-btn {
+  width: 34px; height: 34px; margin-right: var(--sp-3); border-radius: 10px; flex-shrink: 0;
+  border: 2px solid var(--border); background: var(--surface); color: #fff; font-weight: 800;
+  transition: all var(--dur) var(--ease);
+}
+.check-btn:hover { border-color: var(--accent); }
+.check-btn.is-on { background: var(--accent); border-color: var(--accent); animation: pop 300ms var(--ease); }
+
+/* ================== Bài học ================== */
+.lesson-hero {
+  display: flex; align-items: center; gap: var(--sp-5); flex-wrap: wrap;
+  padding: var(--sp-6); border-radius: var(--r-xl); margin-bottom: var(--sp-4);
+  background: linear-gradient(135deg, var(--tc-soft), var(--surface)); border: 1px solid var(--border);
+}
+.lesson-hero h1 { margin: 2px 0 var(--sp-3); font-size: clamp(1.4rem, 3vw, 2rem); }
+.lesson-hero__text { flex: 1; min-width: 220px; }
+.lesson-hero__num {
+  width: 84px; height: 84px; border-radius: var(--r-lg); background: var(--tc); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1;
+  box-shadow: var(--shadow-md);
+}
+.lesson-hero__num small { font-size: 0.85rem; opacity: 0.9; }
+
+.section-nav { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 4px 2px var(--sp-3); margin-bottom: var(--sp-3); scrollbar-width: thin; }
+.section-nav a {
+  white-space: nowrap; padding: 6px 14px; border-radius: var(--r-pill); background: var(--surface);
+  border: 1px solid var(--border); color: var(--text); font-weight: 700; font-size: var(--fs-sm);
+}
+.section-nav a:hover { border-color: var(--primary); color: var(--primary); }
+
+.lesson-section { scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.lesson-section h2 { font-size: var(--fs-lg); display: flex; align-items: center; gap: var(--sp-2); }
+.lesson-section__icon {
+  width: 36px; height: 36px; border-radius: 10px; display: inline-grid; place-items: center;
+  background: var(--tc-soft); font-size: 1.1rem;
+}
+.pending { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--bg); border: 1px dashed var(--border); }
+.pending p { margin: 0; flex: 1; min-width: 220px; color: var(--text-muted); font-size: var(--fs-sm); }
+.practice-cta p { color: var(--text-muted); }
+.remember-list { margin: 0; padding-left: 1.2em; }
+.remember-list li { margin-bottom: 6px; }
+.example { padding: var(--sp-3) var(--sp-4); background: var(--bg); border-radius: var(--r-md); }
+.sgk-cta { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; background: linear-gradient(135deg, var(--c-teal-soft), var(--surface)); scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.sgk-cta h2 { margin: 0; font-size: var(--fs-lg); }
+.sgk-cta p { margin: 0; }
+
+.lesson-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-top: var(--sp-8); }
+.lesson-pager a { display: flex; flex-direction: column; gap: 2px; }
+
+/* ================== Bài tập ================== */
+.practice-builder { margin-top: var(--sp-5); }
+.builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--sp-4); }
+.field-label { font-weight: 700; font-size: var(--fs-sm); }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: var(--sp-3); }
+.type-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: var(--sp-4); border-radius: var(--r-lg); border: 2px solid var(--border); background: var(--surface);
+  transition: all var(--dur) var(--ease);
+}
+.type-card:hover:not(:disabled) { border-color: var(--secondary); transform: translateY(-2px); }
+.type-card small { color: var(--text-muted); font-size: var(--fs-xs); }
+.type-card__icon { font-size: 1.6rem; }
+.type-card.is-on { border-color: var(--secondary); background: var(--secondary-50); box-shadow: inset 0 0 0 1px var(--secondary); }
+.type-card:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- Phiên luyện tập / kiểm tra ---------- */
+.session { max-width: 760px; margin: 0 auto; }
+.session__top { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); flex-wrap: wrap; }
+.session__card { padding: var(--sp-6); animation: fadeUp 300ms ease both; }
+.session__card.flash-ok { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-50); }
+.session__card.flash-bad { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-50); animation: shake 300ms; }
+.feedback {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap;
+  margin-top: var(--sp-4); padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border);
+}
+.feedback.is-ok { background: var(--accent-50); border-color: var(--accent); }
+.feedback.is-bad { background: var(--danger-50); border-color: var(--danger-border); }
+
+.result { max-width: 860px; margin: 0 auto; }
+.result__hero { display: flex; align-items: center; gap: var(--sp-6); flex-wrap: wrap; padding: var(--sp-6); }
+.result__hero h1 { margin: 0; }
+.stars { font-size: 2.4rem; letter-spacing: 4px; color: var(--star-empty); }
+.stars .is-on { color: var(--secondary); text-shadow: 0 2px 0 var(--secondary-edge); animation: pop 500ms var(--ease) both; }
+.stars .is-on:nth-child(2) { animation-delay: 150ms; }
+.stars .is-on:nth-child(3) { animation-delay: 300ms; }
+.result__score { font-size: var(--fs-lg); margin: 0; }
+.result__big { font-family: var(--font-display); font-weight: 800; color: var(--primary); line-height: 1; }
+.result__big span { font-size: 4rem; }
+.result__big small { font-size: 1.2rem; color: var(--text-muted); margin-left: 6px; }
+
+.review-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+.review-list li { display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); }
+.review-list__mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex-shrink: 0; }
+.review-list li.is-correct .review-list__mark { background: var(--accent); }
+.review-list li.is-wrong .review-list__mark { background: var(--danger); }
+.review-list li.is-wrong { border-color: var(--danger-border); }
+
+/* ================== Kiểm tra ================== */
+.test-card { display: flex; flex-direction: column; gap: var(--sp-3); border-top: 5px solid var(--tc); }
+.test-card .btn { margin-top: auto; }
+.history-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
+.history-item { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-4); }
+.score-pill {
+  width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: #fff;
+}
+.score-pill.is-good { background: var(--accent); }
+.score-pill.is-ok { background: var(--secondary); }
+.score-pill.is-low { background: var(--danger); }
+
+.test-intro { max-width: 560px; margin: var(--sp-6) auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-6); }
+.test-intro h1 { margin: var(--sp-2) 0 0; }
+.test-intro__facts { list-style: none; padding: 0; margin: var(--sp-3) 0; display: flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: center; }
+.test-intro__facts li { background: var(--bg); padding: 6px 14px; border-radius: var(--r-pill); }
+
+.timer {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; padding: 6px 16px;
+  border-radius: var(--r-pill); background: var(--primary-50); color: var(--primary-600); font-variant-numeric: tabular-nums;
+}
+.timer.is-low { background: var(--danger-50); color: var(--danger); animation: pop 1s infinite; }
+.q-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.q-nav__dot {
+  width: 38px; height: 38px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface);
+  font-weight: 800; font-size: var(--fs-sm);
+}
+.q-nav__dot.is-done { background: var(--accent-50); border-color: var(--accent); color: var(--accent-600); }
+.q-nav__dot.is-current { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+.modal { position: fixed; inset: 0; z-index: 100; background: var(--backdrop); display: grid; place-items: center; padding: var(--sp-4); }
+.modal__box { width: min(440px, 100%); animation: pop 250ms var(--ease); }
+
+/* ================== Trò chơi ================== */
+.games-banner { display: flex; align-items: center; gap: var(--sp-4); background: linear-gradient(135deg, var(--c-pink-soft), var(--surface)); }
+.game-hero { display: flex; gap: var(--sp-6); align-items: center; flex-wrap: wrap; padding: var(--sp-6); }
+.game-hero__art {
+  width: 180px; height: 180px; border-radius: var(--r-xl); background: var(--tc-soft);
+  display: grid; place-items: center; font-size: 5.5rem; animation: float 4s ease-in-out infinite;
+}
+
+/* ================== SGK ================== */
+.sgk-viewer__head { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.sgk-viewer__head h1 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin: 2px 0 var(--sp-2); }
+.sgk-toolbar {
+  position: sticky; top: calc(var(--topbar-h) + 8px); z-index: 10; margin-bottom: var(--sp-3);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+}
+.sgk-toolbar__group { display: flex; align-items: center; gap: var(--sp-2); }
+.sgk-toolbar__error { width: 100%; margin: 0; color: var(--danger); font-size: var(--fs-sm); font-weight: 700; }
+.sgk-goto { display: flex; align-items: center; gap: 6px; }
+.sgk-goto__input {
+  width: 3.4em; height: 40px; text-align: center; font-weight: 800; font-size: var(--fs-md);
+  border: 2px solid var(--border); border-radius: 10px;
+}
+.sgk-goto__input:focus { outline: none; border-color: var(--primary); }
+.sgk-goto__input[aria-invalid='true'] { border-color: var(--danger); }
+.sgk-goto__total { font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+.sgk-zoom { min-width: 3.4em; text-align: center; font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.sgk-pages { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-4) 0; }
+.sgk-paper { padding: var(--sp-3); background: var(--paper-bg); }
+.pdf-viewer { min-height: 300px; }
+.pdf-viewer__scroll { overflow: auto; }
+.pdf-viewer__canvas { display: block; margin: 0 auto; border-radius: 8px; box-shadow: var(--shadow-md); background: #fff; }
+
+/* Toàn màn hình (API gốc của trình duyệt) */
+.sgk-reader:fullscreen { background: var(--bg); padding: var(--sp-3); overflow: auto; }
+.sgk-reader.is-fullscreen .sgk-toolbar { top: 0; }
+.sgk-reader.is-fullscreen .sgk-paper { min-height: calc(100vh - 110px); }
+/* Toàn màn hình dự phòng (trình duyệt không hỗ trợ, vd. iPhone) */
+.sgk-reader.is-fallback {
+  position: fixed; inset: 0; z-index: 300; background: var(--bg);
+  padding: var(--sp-2); overflow: auto; -webkit-overflow-scrolling: touch;
+}
+body.no-scroll { overflow: hidden; }
+
+/* ================== Hồ sơ ================== */
+.profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--sp-4); }
+.profile-ring { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
+.stat-tile { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.stat-tile > span { font-size: 1.8rem; }
+.stat-tile strong { font-family: var(--font-display); font-size: 2rem; line-height: 1; }
+.stat-tile small { color: var(--text-muted); }
+.topic-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.topic-progress li { display: flex; align-items: center; gap: var(--sp-3); }
+.topic-progress a { color: var(--text); }
+.topic-progress .progress__bar { background: var(--tc); }
+.topic-progress .emoji-tile { width: 40px; height: 40px; font-size: 1.2rem; }
+.plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+.plain-list li { display: flex; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.plain-list a { color: var(--text); font-weight: 700; }
+
+/* ================== Responsive ================== */
+@media (max-width: 960px) {
+  .home-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .hero { flex-direction: column-reverse; align-items: flex-start; padding: var(--sp-6) var(--sp-5); }
+  .hero__mascot { width: 110px; height: 110px; align-self: flex-end; margin: -8px -4px -16px 0; }
+  .hero .btn--lg { min-height: 50px; padding: 0 var(--sp-5); font-size: var(--fs-md); }
+  .lesson-hero { padding: var(--sp-5); }
+  .lesson-hero .btn { width: 100%; }
+  .lesson-hero__num { width: 64px; height: 64px; font-size: 1.7rem; }
+  .lesson-pager { grid-template-columns: 1fr; }
+  .topic-block__head { padding: var(--sp-3) var(--sp-4); }
+  .topic-block__count { width: 64px; }
+  .topic-block__title strong { font-size: var(--fs-md); }
+  .session__card { padding: var(--sp-4); }
+  .hide-sm { display: none; }
+  .game-hero__art { width: 120px; height: 120px; font-size: 3.6rem; }
+  .result__big span { font-size: 3.2rem; }
+  .sgk-paper { padding: 4px; }
+  h1 { font-size: 1.7rem; }
+}
+
+/* Thanh công cụ SGK trên điện thoại: 2 hàng gọn gàng */
+@media (max-width: 760px) {
+  .sgk-toolbar { justify-content: center; padding: var(--sp-2); }
+  .sgk-toolbar__status { order: 3; }
+  .sgk-toolbar .icon-btn { width: 40px; height: 40px; }
+  .sgk-toolbar .btn--sm { min-height: 36px; padding: 0 12px; }
+}

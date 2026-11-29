@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4F80FF" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* Đặt giao diện sáng/tối trước khi trang hiển thị để không nháy nền sáng (xem src/context/ThemeContext.jsx). */
+      (function () {
+        var t = 'light';
+        try {
+          var s = localStorage.getItem('mathkids:theme');
+          if (s === 'light' || s === 'dark') t = s;
+          else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        } catch (e) { /* bộ nhớ bị chặn: dùng giao diện sáng */ }
+        var r = document.documentElement;
+        r.setAttribute('data-theme', t);
+        r.style.colorScheme = t;
+        r.style.backgroundColor = t === 'dark' ? '#141a29' : '#f5f8ff';
+      })();
+    </script>
+    <meta name="description" content="MathKids – Học Toán lớp 2 vui vẻ theo SGK Kết nối tri thức với cuộc sống" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <title>MathKids – Học Toán lớp 2</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
