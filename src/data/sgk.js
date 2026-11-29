@@ -6,19 +6,23 @@
  * ở cả hai tập ⇒ pageOffset = 1.
  *
  * Bản gốc nằm trong /References, bản dùng cho website được sao chép vào /public/sgk.
+ * Đường dẫn file đi theo `base` của Vite (GitHub Pages: /MathKids/sgk/…; chạy dev: /sgk/…).
+ * Khi chạy bằng Node (scripts/validate-lessons.mjs) không có import.meta.env → dùng '/'.
  */
+const BASE = import.meta.env?.BASE_URL ?? '/';
+
 export const SGK_BOOKS = {
   1: {
     id: 1,
     label: 'Tập một',
-    file: '/sgk/toan2-tap1.pdf',
+    file: `${BASE}sgk/toan2-tap1.pdf`,
     pageOffset: 1,
     totalPdfPages: 142,
   },
   2: {
     id: 2,
     label: 'Tập hai',
-    file: '/sgk/toan2-tap2.pdf',
+    file: `${BASE}sgk/toan2-tap2.pdf`,
     pageOffset: 1,
     totalPdfPages: 142,
   },

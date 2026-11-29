@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component {
         <p>Trang gặp sự cố ngoài ý muốn. Em hãy tải lại trang hoặc về trang chủ nhé.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
           <button type="button" className="btn" onClick={() => window.location.reload()}>Tải lại trang</button>
-          <a className="btn btn--ghost" href="/">Về trang chủ</a>
+          <a className="btn btn--ghost" href={import.meta.env.BASE_URL}>Về trang chủ</a>
         </div>
       </div>
     );
