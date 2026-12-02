@@ -54,7 +54,7 @@ export default function SgkPage() {
                 </span>
               </div>
               <ul className="lesson-list">
-                {lessons.map((l) => <LessonItem key={l.id} lesson={l} showToggle={false} to={sgkLessonPath(l.id)} />)}
+                {lessons.map((l) => <LessonItem key={l.id} lesson={l} sequential={false} to={sgkLessonPath(l.id)} />)}
               </ul>
             </section>
           ))}

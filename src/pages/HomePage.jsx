@@ -22,10 +22,11 @@ function greetingByHour() {
 }
 
 export default function HomePage() {
-  const { state, completedCount, totalLessons, percent, isCompleted } = useProgress();
+  const { state, completedCount, totalLessons, percent, resumeLessonId } = useProgress();
   const name = state.profile.name.trim();
 
-  const nextLesson = LESSONS.find((l) => !isCompleted(l.id)) || null;
+  // "Học tiếp": bài đang học dở mở gần đây nhất; không có thì bài đầu tiên chưa hoàn thành (75 bài học tự do)
+  const nextLesson = resumeLessonId ? getLesson(resumeLessonId) : null;
   const recent = state.recentLessons.map((r) => getLesson(r.lessonId)).filter(Boolean).slice(0, 4);
 
   // Gợi ý: các bài chưa hoàn thành tiếp theo có bài tập (tối đa 3)

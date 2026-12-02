@@ -275,6 +275,38 @@
 }
 body.no-scroll { overflow: hidden; }
 
+/* Cửa sổ nổi SGK trong trang bài học (dùng chung trình đọc .sgk-reader):
+   tiêu đề + nút đóng ở trên · trang PDF ở giữa (cuộn riêng) · thanh điều khiển ở dưới (không đè lên trang sách). */
+.sgk-modal { z-index: 200; padding: var(--sp-4); }
+.sgk-modal__box {
+  width: min(1000px, 100%); height: min(940px, calc(100dvh - 2 * var(--sp-4)));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg, var(--shadow-md));
+  animation: pop 200ms var(--ease);
+}
+.sgk-modal__head {
+  flex-shrink: 0; display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border);
+}
+.sgk-modal__title { flex: 1; min-width: 0; }
+.sgk-modal__title h2 { margin: 0; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sgk-modal__title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sgk-modal__close { flex-shrink: 0; width: 48px; height: 48px; font-size: 1.7rem; line-height: 1; font-weight: 700; color: var(--text); }
+.sgk-modal__reader { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sgk-modal__reader .sgk-paper {
+  order: 1; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  margin: 0; border: 0; border-radius: 0; box-shadow: none;
+}
+.sgk-modal__reader .sgk-toolbar {
+  order: 2; flex-shrink: 0; position: static; margin: 0;
+  border-width: 1px 0 0; border-radius: 0; box-shadow: none;
+}
+@media (max-width: 600px) {
+  /* gần toàn màn hình; chừa viền nền tối 8px để vẫn bấm ra ngoài đóng được */
+  .sgk-modal { padding: 8px; }
+  .sgk-modal__box { width: 100%; height: calc(100dvh - 16px); border-radius: var(--r-md); }
+}
+
 /* ================== Hồ sơ ================== */
 .profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--sp-4); }
 .profile-ring { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }

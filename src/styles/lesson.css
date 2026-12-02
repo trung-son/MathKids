@@ -16,6 +16,40 @@
 }
 .lesson-section .lead { font-size: var(--fs-lg); font-weight: 700; }
 
+/* GĐ 3 – ghi nhận hoàn thành từng phần (chỉ ghi nhận, chưa khóa) */
+.lesson-section h2 { flex-wrap: wrap; }
+.lesson-section__done { margin-left: auto; font-family: var(--font-body, inherit); font-size: var(--fs-xs); }
+.lesson-section__done + .lesson-section__seen { margin-left: 0; }
+.section-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-4); }
+.section-hint { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.section-confirm .section-hint { margin: 0; flex: 1 1 200px; }
+.section-done {
+  margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md);
+  background: var(--accent-50); border: 1px solid var(--ok-border); color: var(--ok-strong); font-weight: 800;
+  animation: pop 350ms var(--ease);
+}
+.stepper__dot.is-seen:not(.is-on) { background: var(--accent-50); border-color: var(--ok-border); color: var(--ok-strong); }
+
+/* Học từng phần trong bài (điều chỉnh sau GĐ 4): một phần mỗi lúc, nút Quay lại / Tiếp tục */
+.badge--info { background: var(--primary-50); color: var(--primary-600); }
+.lesson-progress__step { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-progress__right { margin-left: auto; white-space: nowrap; }
+.lesson-progress__pct { color: var(--primary-600); }
+.lesson-page[data-status="done"] .lesson-progress__pct { color: var(--ok-text); }
+.section-done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.lesson-stepnav { display: flex; flex-direction: column; gap: var(--sp-2); }
+.lesson-stepnav__row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.lesson-stepnav__row .btn--accent { margin-left: auto; }
+.lesson-stepnav__hint { margin: 0; text-align: right; }
+button.lesson-new-q { cursor: pointer; font: inherit; font-size: var(--fs-xs); font-weight: 800; }
+.lesson-item__status { font-size: var(--fs-xs); font-weight: 800; color: var(--text-muted); }
+.lesson-item.is-done .lesson-item__status { color: var(--ok-text); }
+.lesson-item.is-in-progress .lesson-item__status { color: var(--primary-600); }
+@media (max-width: 520px) {
+  .lesson-stepnav__row .btn { flex: 1 1 auto; }
+  .lesson-stepnav__hint { text-align: left; }
+}
+
 .objective-list, .theory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .objective-list li { position: relative; padding: 10px 14px 10px 44px; background: var(--bg); border-radius: var(--r-md); font-weight: 600; }
 .objective-list li::before {
@@ -63,6 +97,21 @@
 .quiz .column-calc { font-size: 1.8rem; padding: var(--sp-3) var(--sp-6); }
 .quiz__hint { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--secondary-50); font-size: var(--fs-sm); }
 .quiz__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+/* Nút "Kiểm tra" / "↺ Làm lại" trong khung câu hỏi: tương phản ≥ 4.5:1 ở mọi trạng thái, cả sáng và tối.
+   Chỉ áp dụng trong .quiz__foot (lớp .btn--accent / .btn--ghost dùng chung ở chỗ khác giữ nguyên).
+   Không chuyển màu nền (chỉ giữ hiệu ứng nhấc nút) → không có khoảnh khắc chữ và nền gần màu nhau. */
+.quiz__foot .quiz__check,
+.quiz__foot .quiz__retry { transition: transform var(--dur) var(--ease), box-shadow var(--dur); }
+.quiz__foot .quiz__check {
+  background: var(--ok-strong); color: var(--surface);                     /* sáng 6.17 · tối 10.44 */
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--ok-strong) 70%, #000);
+}
+.quiz__foot .quiz__check:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--ok-strong) 70%, #000); }
+.quiz__foot .quiz__check:disabled {
+  opacity: 1; background: var(--muted-bg); color: var(--text);              /* sáng 11.16 · tối 10.17 */
+  border: 2px dashed var(--border); box-shadow: none;
+}
+.quiz__foot .quiz__retry { color: var(--primary-600); }                     /* sáng 4.67 · tối 7.07 */
 .quiz__feedback { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
 
 /* SGK */
