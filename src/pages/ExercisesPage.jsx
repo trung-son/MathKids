@@ -6,6 +6,7 @@ import { availableTypes, lessonHasExercises } from '../services/exerciseGenerato
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { SampleNotice } from '../components/ui/DataBadge.jsx';
 import { EmptyState } from '../components/ui/StateView.jsx';
+import { useEnterKey } from '../hooks/useEnterKey.js';
 
 const COUNTS = [5, 10, 15];
 
@@ -47,6 +48,12 @@ export default function ExercisesPage() {
     q.set('so', String(count));
     navigate(`/bai-tap/luyen-tap?${q}`);
   };
+  // Phím Enter (khi con trỏ không ở trên nút / ô chọn nào) = nút chính "Bắt đầu luyện tập" (chỉ khi đang bấm được)
+  useEnterKey(() => {
+    if (!canStart) return false;
+    start();
+    return true;
+  });
 
   const topicLessons = topicId ? getLessonsOfTopic(topicId) : [];
   const listLessons = lessonsInScope.filter((l) => lessonHasExercises(l.id));

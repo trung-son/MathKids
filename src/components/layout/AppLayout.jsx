@@ -6,6 +6,7 @@ import ProgressBar from '../ui/ProgressBar.jsx';
 import Logo from './Logo.jsx';
 import ErrorBoundary from '../ErrorBoundary.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import { AccountChip, SyncNotice, GuestImportDialog, AccountEffects } from '../account/AccountWidgets.jsx';
 
 function SideLink({ item }) {
   return (
@@ -54,6 +55,7 @@ export default function AppLayout() {
             Xin chào, <strong>{name || 'bạn nhỏ'}</strong> 👋
           </div>
           <div className="spacer" />
+          <AccountChip />
           <Link to="/ho-so" className="avatar" aria-label="Hồ sơ học tập" title="Hồ sơ học tập">
             {(name[0] || '🙂').toUpperCase()}
           </Link>
@@ -68,11 +70,15 @@ export default function AppLayout() {
               <p>Trình duyệt đang chặn bộ nhớ (LocalStorage) nên tiến độ học sẽ không được lưu lại.</p>
             </div>
           )}
+          <SyncNotice />
           <ErrorBoundary key={pathname}>
             <Outlet />
           </ErrorBoundary>
         </main>
       </div>
+
+      <GuestImportDialog />
+      <AccountEffects />
 
       <nav className="bottom-nav" aria-label="Điều hướng nhanh">
         {MAIN_NAV.map((item) => (

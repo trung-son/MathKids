@@ -4,25 +4,29 @@
   min-height: 46px; padding: 0 var(--sp-5);
   border: 2px solid transparent; border-radius: var(--r-pill);
   font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md);
-  background: var(--primary); color: #fff;
-  box-shadow: 0 4px 0 var(--primary-edge);
+  background: var(--primary-strong); color: #fff;
+  box-shadow: 0 4px 0 var(--primary-strong-edge);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur), background var(--dur);
   white-space: nowrap; text-decoration: none;
 }
 .btn:hover { transform: translateY(-2px); }
-.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-edge); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-strong-edge); }
+/* Nút chưa bấm được: một kiểu chung cho MỌI nút (giống nút "Kiểm tra" trong khung câu hỏi) – chữ vẫn đọc rõ
+   (sáng 11.16:1 · tối 10.17:1), nền xám + viền nét đứt cho biết nút đang tạm khoá. */
 .btn:disabled, .btn[aria-disabled='true'] {
-  opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none;
+  opacity: 1; cursor: not-allowed; transform: none; box-shadow: none;
+  background: var(--muted-bg); color: var(--text); border: 2px dashed var(--border);
 }
 .btn--secondary { background: var(--secondary); box-shadow: 0 4px 0 var(--secondary-edge); color: var(--on-secondary); }
 .btn--secondary:active { box-shadow: 0 1px 0 var(--secondary-edge); }
-.btn--accent { background: var(--accent); box-shadow: 0 4px 0 var(--accent-edge); }
+.btn--accent { background: var(--accent); box-shadow: 0 4px 0 var(--accent-edge); color: var(--on-accent); }
 .btn--accent:active { box-shadow: 0 1px 0 var(--accent-edge); }
 .btn--ghost {
-  background: var(--surface); color: var(--primary); border-color: var(--border); box-shadow: var(--shadow-sm);
+  background: var(--surface); color: var(--primary-ink); border-color: var(--border); box-shadow: var(--shadow-sm);
 }
 .btn--ghost:active { box-shadow: none; }
-.btn--danger { background: var(--danger); box-shadow: 0 4px 0 var(--danger-600); }
+.btn--danger { background: var(--danger-strong); box-shadow: 0 4px 0 var(--danger-strong-edge); }
+.btn--danger:active { box-shadow: 0 1px 0 var(--danger-strong-edge); }
 .btn--sm { min-height: 38px; padding: 0 var(--sp-4); font-size: var(--fs-sm); }
 .btn--lg { min-height: 56px; padding: 0 var(--sp-8); font-size: var(--fs-lg); }
 .btn--block { width: 100%; }
@@ -58,7 +62,7 @@
   background: var(--primary-50); color: var(--primary-600); white-space: nowrap;
 }
 .badge--done { background: var(--accent-50); color: var(--accent-600); }
-.badge--sample { background: var(--secondary-50); color: var(--warn-text); border: 1px dashed var(--warn-border); }
+.badge--sample { background: var(--secondary-50); color: var(--warn-ink); border: 1px dashed var(--warn-border); } /* "🧪 Mẫu": 5.75:1 (--warn-text 4.36:1) */
 .badge--official { background: var(--accent-50); color: var(--ok-text); }
 .badge--muted { background: var(--muted-bg); color: var(--text-muted); }
 
@@ -81,6 +85,7 @@
   font-size: var(--fs-md); transition: border-color var(--dur);
 }
 .input:focus, .select:focus { border-color: var(--primary); outline: none; }
+.input::placeholder { color: var(--text-muted); opacity: 1; } /* chữ gợi ý: màu mặc định của trình duyệt chỉ 3.28:1 ở giao diện tối */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-weight: 700; font-size: var(--fs-sm); }
 
@@ -98,7 +103,7 @@
   padding: 6px 14px; font-weight: 700; font-size: var(--fs-sm); color: var(--text);
   transition: all var(--dur);
 }
-.chip[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip[aria-pressed='true'] { background: var(--primary-strong); border-color: var(--primary-ink); color: #fff; } /* viền --primary-ink: sáng như cũ (#2f63e0); tối #8fb0ff, 7.08:1 với nền thẻ (nền #2f63e0 chỉ 2.87:1) */
 
 .switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; }
 .switch input { width: 52px; height: 30px; appearance: none; background: var(--switch-off); border-radius: 99px; position: relative; cursor: pointer; transition: background var(--dur); flex-shrink: 0; }

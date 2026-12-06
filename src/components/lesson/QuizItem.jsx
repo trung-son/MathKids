@@ -3,11 +3,13 @@ import QuestionView from '../exercises/QuestionView.jsx';
 import LessonFigure from './LessonFigure.jsx';
 import AssumedBadge from './AssumedBadge.jsx';
 import { checkAnswer, isAnswered, answerText } from '../../services/exerciseGenerator.js';
+import { isPlainEnter, isAnswerSubmitTarget, noteEnterAction } from '../../hooks/useEnterKey.js';
 
 /**
  * Một câu hỏi "kiểm tra hiểu bài" trong trang bài học:
  * làm → Kiểm tra → xem giải thích → có thể làm lại.
- * Phím Enter trong ô nhập đáp án = bấm "Kiểm tra" (cùng hàm check, chỉ khi nút Kiểm tra đang bấm được).
+ * Phím Enter trong ô nhập đáp án, hoặc trên phương án đã chọn = bấm "Kiểm tra" (cùng hàm check, chỉ khi nút Kiểm tra
+ * đang bấm được). Sau khi kiểm tra, Enter tiếp theo do trang bài học xử lý (câu chưa làm kế tiếp hoặc "Tiếp tục").
  */
 export default function QuizItem({ question, label, previous, onResult }) {
   const [response, setResponse] = useState(undefined);
@@ -32,13 +34,14 @@ export default function QuizItem({ question, label, previous, onResult }) {
     setShowHint(false);
   };
 
-  // Enter trong ô nhập đáp án của câu này → giống bấm "Kiểm tra". Câu nhiều ô: chỉ nộp khi đã điền đủ (như nút); không tự chuyển ô.
+  // Enter trong ô nhập đáp án của câu này, hoặc trên phương án đã chọn → giống bấm "Kiểm tra".
+  // Không đang gõ bằng bộ gõ (IME), không phải phím giữ lặp lại; chưa trả lời thì không làm gì.
   const onKeyDown = (e) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-    if (!e.target.matches?.('input.num-input')) return;
+    if (!isPlainEnter(e) || !isAnswerSubmitTarget(e.target)) return;
     if (result != null || !isAnswered(question, response)) return;
-    e.preventDefault();
+    e.preventDefault(); // phương án đã chọn: không để trình duyệt bấm lại phương án
     check();
+    noteEnterAction();
   };
 
   return (

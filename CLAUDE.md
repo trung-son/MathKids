@@ -1,0 +1,251 @@
+# CLAUDE.md – MathKids
+
+Hướng dẫn cho các phiên Claude Code làm việc với repository này. Trả lời và báo cáo bằng **tiếng Việt**.
+
+## 1. Tổng quan
+- **MathKids**: website học Toán cho học sinh **lớp 2**, bám sát SGK **Toán 2 – Kết nối tri thức với cuộc sống** (CT GDPT 2018).
+- Giao diện và nội dung hoàn toàn bằng tiếng Việt.
+- Mục tiêu: môi trường học Toán trực quan, thân thiện, dễ dùng cho trẻ.
+- Khách (chưa đăng nhập): tiến độ lưu trong LocalStorage như trước.
+- Có tài khoản (Firebase Authentication, email + mật khẩu). Tiến độ của tài khoản lưu trên máy trước, rồi đồng bộ với Cloud Firestore (dự án Firebase `mathkids-190ad`). Chi tiết trong `FIREBASE_COMPLETE_REPORT.md`.
+
+## 2. Công nghệ
+Phiên bản lấy từ `package.json` và `node_modules`:
+
+| Gói | Phiên bản |
+|---|---|
+| react, react-dom | 19.3.1 |
+| react-router-dom | 7.18.7 (`BrowserRouter`) |
+| vite | 8.4.0 |
+| @vitejs/plugin-react | 6.3.0 |
+| pdfjs-dist | 6.5.438 (đọc PDF SGK) |
+| firebase | 13.4.0 (Auth + Firestore; tải theo nhu cầu bằng dynamic import) |
+
+- CSS thuần, có design token trong `src/styles/tokens.css`. Không dùng Tailwind hay thư viện UI.
+- Không có TypeScript, ESLint hay framework test. Test chạy bằng `node --test` có sẵn của Node.
+- Cấu hình Firebase đọc từ biến môi trường `VITE_FIREBASE_*`:
+  - máy cá nhân: `.env.local` (bị `.gitignore` chặn; mẫu ở `.env.example`);
+  - GitHub Pages: repository Variables, được `deploy.yml` truyền vào lúc build.
+  - Thiếu cấu hình thì website chạy ở chế độ khách.
+- Không dùng Firebase Analytics.
+
+## 3. Lệnh thường dùng
+```bash
+npm run dev                          # http://localhost:5173 (base '/')
+npm run build                        # build vào dist/ (base '/MathKids/'), tạo thêm 404.html
+npm run validate:lessons             # kiểm tra 75 bài / 825 câu (phải báo "Không có lỗi")
+node --test scripts/tests/*.test.mjs # 155 test, không cần mạng (không có script "npm test"):
+                                     #   tiến độ + storage 96, đồng bộ hàm thuần 18, nền tảng tài khoản 8,
+                                     #   đồng bộ nhiều thiết bị trên Firestore giả lập 15, thông báo lỗi 3, sinh câu hỏi 6, tải PDF 9
+npm run check:firebase               # kiểm tra trên Firebase THẬT (Auth + Firestore + Rules); tài khoản thử @example.com, tự xoá
+```
+Khi chạy validator, ngoại lệ duy nhất đã được duyệt là `[bai-14] “9 + 5 bằng 13”`. Đây là câu "Đúng hay sai?" cố ý sai.
+
+## 4. Cấu trúc
+```
+References/          PDF SGK gốc (không chỉnh sửa)
+public/sgk/          toan2-tap1.pdf, toan2-tap2.pdf – bản dùng cho website
+scripts/
+  validate-lessons.mjs   validator nội dung bài học
+  firebase-check.mjs     kiểm tra trên Firebase thật (chạy tay)
+  tests/                 test Node cho src/domain, storage, đồng bộ (fixtures.mjs: dữ liệu giả; fakeFirestore.mjs: Firestore giả lập)
+src/
+  App.jsx            Routes: /, /kien-thuc, /kien-thuc/:lessonId, /bai-tap, /bai-tap/luyen-tap, /kiem-tra,
+                     /kiem-tra/lam-bai, /kiem-tra/ket-qua/:resultId, /tro-choi, /tro-choi/:gameId,
+                     /sgk, /sgk/:lessonId, /ho-so, /cai-dat,
+                     /dang-nhap, /dang-ky, /quen-mat-khau, /tai-khoan (cần đăng nhập)
+  data/
+    curriculum.js    CHÍNH THỨC: 14 chủ đề, 75 bài, số trang SGK (theo mục lục)
+    sgk.js           CHÍNH THỨC: file PDF, pageOffset (trang PDF = trang in + 1), sgkLessonPath()
+    lessons/chu-de-01.js … chu-de-14.js   nội dung đã xác minh của từng bài (8 phần)
+    lessonContent.js gom nội dung, LESSON_SECTIONS (8 phần), lessonQuestions()
+    questionUpdates.js  ADDED_QUESTION_IDS – câu hỏi bổ sung sau (để tương thích tiến độ cũ)
+    sample/          DỮ LIỆU MẪU (gắn nhãn 🧪 trên giao diện): bộ sinh câu luyện tập, cấu hình kiểm tra, trò chơi
+  domain/            HÀM THUẦN về tiến độ (không React, không LocalStorage):
+    progressModel.js   mô hình v2, normalize, SECTION_KEYS
+    migrate.js         chuyển đổi v1 → v2 (planMigration)
+    sequence.js        luật học tuần tự 8 phần, điều kiện hoàn thành từng phần
+    progression.js     reconcileAll, lessonCursor, lessonStatus, resumeLessonId
+    sectionProgress.js lessonSectionView
+    legacyActions.js   visit, luyện tập, kiểm tra, hồ sơ, cài đặt, reset
+    merge.js           gộp tiến độ (thế hệ xoá, chủ dữ liệu, giữ 30 bài KT); mergeGuestIntoAccount (cần { confirmed: true })
+    sync.js            planSync, hasMeaningfulData, guestSummary, stableStringify
+    cloudDocs.js       tiến độ v2 ↔ tài liệu Firestore (mỗi nhóm/bài/lượt một tài liệu), mã băm
+  services/
+    storage.js       LocalAdapter (khách): đọc/chuyển đổi/lưu tiến độ; lưu = đọc → gộp → ghi
+    accountStore.js  bộ nhớ trên máy của từng tài khoản, thông tin đồng bộ, gợi ý đăng nhập
+    accountSession.js  phiên khách / phiên tài khoản (adapter + bộ máy đồng bộ)
+    sync/syncEngine.js bộ máy đồng bộ: kéo phần đổi → gộp → ghi có điều kiện theo rev
+    firebase/        config.js (biến môi trường), client.js (khởi tạo một lần, tải theo nhu cầu), firestoreRemote.js, authErrors.js
+    lessonSpecs.js   LESSON_SPECS / LESSON_ORDER lấy từ nội dung đã xác minh
+    exerciseGenerator.js (sinh + chấm câu hỏi), pdfService.js (tải PDF, có cache)
+  context/
+    ProgressContext.jsx  nối domain + adapter vào React (state dạng v1 qua toLegacyView); tải có thể bất đồng bộ
+    AuthContext.jsx      Firebase Auth: đăng ký / đăng nhập / đăng xuất / quên mật khẩu / xác minh email
+    SessionContext.jsx   chọn phiên khách hoặc tài khoản; đổi phiên thì tạo lại ProgressProvider (key); useSync()
+    ThemeContext.jsx     sáng/tối, khóa mathkids:theme
+  components/
+    lesson/          QuizItem (Kiểm tra / Làm lại / Enter), DiscoveryStepper, ExampleCard, LessonFigure
+    sgk/             PdfPageViewer, SgkReader (trình đọc dùng chung), SgkModal (cửa sổ nổi)
+    account/         AuthShell, AccountWidgets (nút trạng thái đồng bộ, RequireAuth, hộp thoại nhập tiến độ khách)
+    curriculum/, exercises/, games/, layout/, ui/, illustrations/
+  pages/             mỗi trang một file (LessonPage = học từng phần; SgkViewerPage = SGK độc lập)
+  styles/            tokens, global, components, layout, pages, lesson, exercises, account
+vite.config.js       base '/MathKids/' khi build, '/' khi dev; plugin chép index.html → 404.html
+.github/workflows/deploy.yml   GitHub Pages (truyền biến VITE_FIREBASE_* từ repository Variables)
+firestore.rules      Firestore Security Rules (dán vào Firebase Console)
+```
+`README.md` còn ghi `lessonContent.js` "đang để trống" và nút "Đánh dấu đã học". Cả hai đều **đã lỗi thời**. Hãy tin vào code.
+
+## 5. Nội dung học tập
+- **14 chủ đề, 75 bài, 825 câu hỏi.** Cả 75 bài đều có nội dung đã xác minh.
+- Mỗi bài có 8 phần, theo thứ tự (khóa trong code ở ngoặc):
+  1. Mục tiêu (`objectives`)
+  2. Khởi động (`warmUp`)
+  3. Khám phá (`discovery`)
+  4. Ghi nhớ (`theory`)
+  5. Ví dụ minh hoạ (`examples`)
+  6. Thực hành (`practice`)
+  7. Vận dụng (`application`)
+  8. Sách giáo khoa (`textbook`)
+- Có 7 dạng câu hỏi: `fill`, `word`, `column`, `mcq`, `operator`, `order`, `match`. Hiện mỗi câu có tối đa một ô nhập.
+- **Không** tự sửa nội dung SGK, nội dung 75 bài, 825 câu, cấu trúc dữ liệu câu hỏi hay logic chấm điểm khi chưa được yêu cầu. Nếu được phép sửa thì phải chạy lại validator.
+
+## 6. Hệ thống tiến độ (đọc kỹ trước khi sửa)
+**Khóa LocalStorage:**
+
+| Khóa | Vai trò |
+|---|---|
+| `mathkids:progress:v1` | Dữ liệu cũ, **CHỈ ĐỌC**. Không bao giờ ghi hay xóa |
+| `mathkids:progress:v1:backup` | Bản chép nguyên văn v1, ghi một lần trước khi chuyển đổi, có đọc lại để kiểm tra |
+| `mathkids:progress:v2:guest` | Tiến độ v2 của khách (owner null) |
+| `mathkids:progress:v2:guest:corrupt:<t>` | Bản v2 hỏng được giữ lại |
+| `mathkids:device-id` | Mã ngẫu nhiên của thiết bị, không chứa thông tin cá nhân |
+| `mathkids:progress:v2:acct:<uid>` | Tiến độ của một tài khoản trên máy (owner = tài khoản); kèm `:corrupt:<t>` và `:before-reset` |
+| `mathkids:sync:<uid>` | Thông tin đồng bộ: rev, mã băm tài liệu trên cloud, còn thay đổi chưa lên cloud |
+| `mathkids:auth:uid` | Gợi ý tài khoản đăng nhập gần nhất (chỉ uid, không có email) |
+| `mathkids:guest-import:<uid>` | Quyết định về tiến độ khách của tài khoản (đã nhập / để riêng) |
+| `mathkids:theme` | Giao diện sáng/tối. Giữ nguyên, không đụng tới |
+| `mathkids:sgk-zoom` | Mức zoom PDF SGK. Giữ nguyên, không đụng tới |
+
+**Trường bổ sung của v2 (GĐ 2):**
+- `owner`: chủ dữ liệu. Hai chủ khác nhau thì không gộp.
+- `gen`: thế hệ, tăng 1 mỗi lần "Xoá toàn bộ tiến độ". Khi gộp, thế hệ lớn hơn thắng toàn bộ (đánh dấu xoá).
+- `resetAt`: thời điểm xoá gần nhất.
+- `clock`: đồng hồ logic. Mọi thao tác dùng `nextTime`, nên bản sửa sau luôn thắng dù đồng hồ máy sai.
+- Trường lạ được giữ khi chuẩn hoá.
+- Bài kiểm tra: giữ 30 bài mới nhất, cả khi lưu lẫn khi gộp.
+
+**Chuyển đổi dữ liệu:** lần đầu mở trang, `storage.js` đọc v1, sao lưu, chuyển sang v2 rồi ghi v2. Đã có v2 hợp lệ thì không chuyển đổi lại. Nếu sao lưu thất bại thì chuyển sang chế độ chỉ đọc và không ghi gì.
+
+**Luật học** (`domain/sequence.js`):
+- Cả 75 bài đều mở tự do.
+- Trong một bài, phần sau chỉ mở khi phần trước đã xong.
+- Điều kiện hoàn thành từng phần:
+  - Mục tiêu, Ghi nhớ: bấm nút xác nhận.
+  - Khởi động, Thực hành, Vận dụng: mỗi câu có ít nhất một lượt thử (sai vẫn tính).
+  - Khám phá: xem đủ mọi ý rồi xác nhận.
+  - Ví dụ: tự xong khi mở hết lời giải, hoặc khi bấm "Tiếp tục". Nút này luôn bấm được, vì xem lời giải không bắt buộc. Bỏ qua thì chỉ ghi `doneAt` của phần; `examplesDone` chỉ chứa ví dụ đã thật sự mở hết lời giải.
+  - Phần SGK: chỉ cần bấm "Hoàn thành bài". **Không bắt buộc mở PDF**; `textbookOpenedAt` chỉ để ghi nhận.
+- Đủ 8 phần thì tự ghi `completedAt`. `completedAt` và `doneAt` không bao giờ bị xóa hay đổi.
+- Không có nút đánh dấu hoàn thành thủ công.
+- Mỗi lượt thử có ID riêng.
+
+**Quy tắc bất biến:**
+- Không xóa, ghi đè hay làm mất tiến độ cũ.
+- Không đổi cấu trúc v1/v2, migration hay backup khi chưa được cho phép.
+- Bài tập (`/bai-tap`), Kiểm tra, Trò chơi và mục SGK luôn truy cập tự do, không phụ thuộc tiến độ.
+
+**Sửa tiến độ:** ưu tiên sửa trong `src/domain/` (hàm thuần) và thêm hoặc sửa test trong `scripts/tests/`. Phải kiểm tra tương thích với dữ liệu v1 (`fixtures.mjs` có `sampleV1`).
+
+## 7. Chức năng đã hoàn thành (không tự thiết kế lại hay xóa)
+- **Giao diện sáng/tối:** theo hệ điều hành nếu chưa chọn; script trong `index.html` đặt sẵn để tránh nháy.
+- **Học từng phần** (`LessonPage`):
+  - Mỗi lúc hiện một phần, có nút "Quay lại" và "Tiếp tục"; phần cuối là "✓ Hoàn thành bài".
+  - Thanh tiến độ "Bước N/8 · … %" và nhãn trạng thái bài (Đã hoàn thành / Đang học · phần N/8).
+  - Trang chủ có nút "Học tiếp".
+  - Bài đã hoàn thành có thông báo khi có câu hỏi mới chưa làm.
+- **SGK dạng Modal** (`SgkModal` + `SgkReader`):
+  - Mọi chỗ mở SGK **trong bài** (nút "📖 Xem SGK" ở đầu bài, liên kết trong Khám phá, phần 8) đều mở cùng một cửa sổ nổi, không đổi URL.
+  - Mở đúng sách, đúng trang; có zoom, trang trước/sau, nhập số trang.
+  - Đóng bằng ×, Esc hoặc bấm ra nền; khóa cuộn nền; khi PDF lỗi có nút "Thử lại".
+  - Liên kết vẫn giữ `href` `/sgk/...`, nên Ctrl+bấm vẫn mở tab mới.
+- **Trang SGK độc lập** (`/sgk`, `/sgk/:lessonId?trang=`): dùng cùng `SgkReader`; có nút toàn màn hình và nút chọn trang của bài. Phải giữ nguyên hành vi trang này.
+- **Phím Enter** = nút chính đang hiển thị. Quy tắc chung nằm ở `src/hooks/useEnterKey.js`:
+  - Trong ô nhập đáp án, hoặc trên phương án / dấu đã chọn: giống bấm "Kiểm tra" (trong bài dùng cùng hàm `check()` của `QuizItem`). Câu chưa trả lời, hoặc đã kiểm tra (đang hiện "Làm lại"): Enter ở câu đó không làm gì.
+  - Con trỏ không ở nút hay ô nhập:
+    - Trong bài: "Kiểm tra" câu đã trả lời → "Ý tiếp" (Khám phá) → "Tiếp tục" / "Hoàn thành bài" → "Học bài tiếp". Còn câu chưa làm thì đưa con trỏ tới câu đó.
+    - Luyện tập: "Kiểm tra" → "Câu tiếp theo" / "Xem kết quả" → "Luyện lượt mới".
+    - Kiểm tra: "Bắt đầu làm bài" → "Câu sau"; ở câu cuối chỉ mở hộp xác nhận.
+    - Trang Bài tập: "Bắt đầu luyện tập".
+    - Ở Luyện tập và Kiểm tra, câu chưa trả lời: chỉ đưa con trỏ tới chỗ trả lời, không bỏ qua câu.
+  - Không chấm hai lần. Chống bấm đúp 350 ms.
+  - Enter không tự nộp bài kiểm tra: muốn nộp phải chọn nút "Nộp bài" trong hộp xác nhận. Hết giờ thì bài vẫn tự nộp như cũ.
+  - Bỏ qua Enter khi:
+    - đang gõ bằng bộ gõ (IME);
+    - có kèm Shift / Ctrl / Alt / Meta;
+    - đang giữ phím (lặp lại);
+    - có hộp thoại đang mở.
+  - Con trỏ đang ở một nút thì trình duyệt bấm đúng nút đó.
+  - Hộp "Nộp bài nhé?" (`src/hooks/useModalFocus.js`):
+    - Mở ra thì tiêu điểm ở "Làm tiếp": Enter = làm tiếp, không nộp.
+    - Tab / Shift+Tab chỉ đi trong hộp; phím bấm không tới được câu hỏi phía sau.
+    - Esc hoặc bấm ra nền = đóng. Đóng thì tiêu điểm về nút đã mở hộp.
+    - Logic nộp bài không đổi.
+- **Nút "Kiểm tra" / "Làm lại":** tương phản ≥ 4.5:1 ở cả giao diện sáng và tối.
+- **Luyện tập** (`/bai-tap/luyen-tap`): câu tự sinh, gắn nhãn 🧪.
+- **Kiểm tra:** có làm bài và xem kết quả.
+- **Hồ sơ, Cài đặt:** cỡ chữ lớn, giảm chuyển động, đặt lại tiến độ (tăng `gen`, không chạm v1; ở tài khoản thì xoá trên mọi máy và trên cloud).
+- **Trò chơi:** mới có danh sách, mọi trò ở trạng thái `planned`, **chưa phát triển**.
+- **Tài khoản + đồng bộ (GĐ 2):**
+  - Đăng ký chỉ hỏi email, mật khẩu và biệt danh tuỳ chọn; không hỏi thông tin cá nhân khác.
+  - Có đăng nhập, đăng xuất, quên mật khẩu, xác minh email. Phiên đăng nhập được giữ khi tải lại trang.
+  - Thanh trên có nút "Đăng nhập" (khách) hoặc trạng thái đồng bộ (tài khoản).
+  - Đăng nhập trên máy có tiến độ khách thì hộp thoại hỏi có nhập vào tài khoản không. Không tự nhập; tiêu điểm ở tiêu đề, nên Enter không tự chọn.
+  - Đăng xuất sẽ đồng bộ trước; còn thay đổi chưa lên cloud thì cảnh báo.
+  - Bộ máy đồng bộ, `firestore.rules` và cách xử lý xung đột: xem `FIREBASE_COMPLETE_REPORT.md`.
+
+## 8. Triển khai
+- Repository: https://github.com/trung-son/MathKids (nhánh `main`)
+- Website: https://trung-son.github.io/MathKids/ (GitHub Pages)
+- `deploy.yml` chạy khi push lên `main`: Node 22, `npm ci`, `npm run build`, đẩy `dist/` lên Pages. Workflow **không** chạy test.
+- Giữ nguyên:
+  - `base: '/MathKids/'` khi build trong `vite.config.js`.
+  - `BrowserRouter basename={import.meta.env.BASE_URL}`.
+  - Đường dẫn PDF `${BASE_URL}sgk/...`.
+  - Plugin tạo `404.html`.
+- Không chuyển sang Vercel hay nền tảng khác.
+- Không viết đường dẫn tuyệt đối dạng `href="/..."` thô. Dùng `<Link>` hoặc `BASE_URL`.
+- Firebase:
+  - Cấu hình nằm ở repository Variables `VITE_FIREBASE_*` (GitHub → Settings → Secrets and variables → Actions → Variables).
+  - Firestore Database và Security Rules (`firestore.rules`) do chủ dự án tạo và dán trên Firebase Console.
+  - Không đưa Admin SDK hay service account vào frontend.
+
+## 9. Quy tắc làm việc
+- Đọc các file liên quan trước khi sửa. Chỉ làm đúng phạm vi được yêu cầu.
+- Ưu tiên tái sử dụng component và logic có sẵn, ví dụ `SgkReader`, `QuizItem`, các hàm trong `domain/`.
+- Không xóa dữ liệu hay đổi cấu trúc dữ liệu khi chưa được phép.
+- Không cài thư viện mới khi chưa được phép.
+- Sau mỗi thay đổi, chạy lần lượt (không chạy song song) `node --test scripts/tests/*.test.mjs`, `npm run validate:lessons`, `npm run build`. Với thay đổi giao diện, kiểm tra thêm trên trình duyệt ở máy tính và 360px, giao diện sáng và tối.
+- Báo cáo: file đã sửa, chức năng đã đổi, kết quả kiểm thử (chỉ báo những gì đã thực sự chạy; timeout không được tính là đạt), phần chưa kiểm tra được và vấn đề còn tồn tại. Làm xong thì dừng để người dùng kiểm tra.
+- Nếu phát hiện lỗi thật ngoài phạm vi, báo cáo riêng, không tự sửa.
+- **Không tự commit hay push.** Không force push. Không sửa `.gitignore` khi chưa được yêu cầu.
+- Bảo mật và quyền riêng tư:
+  - Không đưa key, token hay `.env` vào repo (`.gitignore` đã chặn `.env*`).
+  - Không yêu cầu trẻ cung cấp họ tên thật, ngày sinh, trường học, địa chỉ hay ảnh.
+  - Dữ liệu thật dùng để kiểm thử phải được ẩn danh hoàn toàn.
+
+## 10. Tài khoản và đồng bộ (GĐ 2 – ĐÃ TRIỂN KHAI, xem `FIREBASE_COMPLETE_REPORT.md`)
+- Đã có: Firebase Auth (email + mật khẩu), Cloud Firestore theo từng tài khoản (`users/{uid}/…`), đồng bộ nhiều thiết bị, nhập dữ liệu khách khi người dùng đồng ý.
+- Bất biến khi sửa:
+  - Không để người dùng đọc hay ghi dữ liệu của tài khoản khác (`firestore.rules` + uid lấy từ Firebase Auth).
+  - Chỉ gộp dữ liệu khách khi người dùng xác nhận (`mergeGuestIntoAccount(…, { confirmed: true })`).
+  - Giữ nguyên v1, v1:backup và v2:guest.
+  - Chỉ báo "đã đồng bộ" khi máy chủ đã xác nhận giao dịch.
+  - Không ghi đè mù giữa máy và cloud: luôn gộp.
+- Trước khi sửa, kiểm tra trạng thái thực tế (Firestore đã tạo chưa, rules đã dán chưa) bằng `npm run check:firebase`.
+
+## Ghi chú chưa xác minh / lưu ý
+- Kiểm thử trình duyệt (Puppeteer) từng chạy ở các phiên trước bằng script nằm **ngoài repo**. Repo không có script e2e. Nếu cần kiểm thử trình duyệt, phải viết lại.
+- `References/*.pdf` và `public/sgk/*.pdf` là toàn văn SGK (khoảng 19 MB mỗi file) nằm trong repo công khai. Quyền sử dụng tài liệu **chưa được xác minh**.
+- Trong CSS còn vài class không dùng (`.section-nav`, `.lesson-section__seen`, `.section-confirm`, `.check-btn`). Vô hại; chỉ dọn khi được yêu cầu.

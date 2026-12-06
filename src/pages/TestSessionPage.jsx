@@ -8,6 +8,8 @@ import { formatDuration } from '../utils/text.js';
 import QuestionView from '../components/exercises/QuestionView.jsx';
 import { EmptyState } from '../components/ui/StateView.jsx';
 import { SampleBadge } from '../components/ui/DataBadge.jsx';
+import { useEnterKey, isPlainEnter, isAnswerSubmitTarget, focusFirstAnswer, noteEnterAction } from '../hooks/useEnterKey.js';
+import { useModalFocus } from '../hooks/useModalFocus.js';
 
 function resolveScope(kind, params) {
   if (!kind) return null;
@@ -25,7 +27,7 @@ function resolveScope(kind, params) {
 export default function TestSessionPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { saveTestResult } = useProgress();
+  const { saveTestResult, newId } = useProgress();
   const kind = getTestKind(params.get('loai'));
   const scope = resolveScope(kind, params);
 
@@ -51,7 +53,8 @@ export default function TestSessionPage() {
     const details = questions.map((q) => ({ q, response: responses[q.id] ?? null, correct: checkAnswer(q, responses[q.id]) }));
     const correct = details.filter((d) => d.correct).length;
     const result = {
-      id: `kt-${Date.now().toString(36)}`,
+      // GĐ 2: thêm phần ngẫu nhiên – hai thiết bị nộp bài cùng một mili giây không còn trùng ID (trước: chỉ theo thời gian)
+      id: `kt-${Date.now().toString(36)}-${String(newId()).replace(/[^a-z0-9]/gi, '').slice(0, 8)}`,
       kindId: kind.id,
       title: kind.label,
       scopeTitle: scope.title,
@@ -67,7 +70,7 @@ export default function TestSessionPage() {
     };
     saveTestResult(result);
     navigate(`/kiem-tra/ket-qua/${result.id}`, { replace: true });
-  }, [questions, responses, kind, scope, params, saveTestResult, navigate]);
+  }, [questions, responses, kind, scope, params, saveTestResult, newId, navigate]);
 
   // Đồng hồ đếm ngược
   useEffect(() => {
@@ -92,6 +95,39 @@ export default function TestSessionPage() {
     return () => window.removeEventListener('beforeunload', h);
   }, [phase]);
 
+  const start = () => {
+    startedAt.current = Date.now();
+    setRemaining(kind.minutes * 60);
+    setPhase('running');
+  };
+
+  /* Phím Enter = nút chính đang hiển thị: "Bắt đầu làm bài" → "Câu sau" → (câu cuối) MỞ hộp xác nhận nộp bài.
+     Không bao giờ tự nộp: trong hộp xác nhận, nút được chọn sẵn vẫn là "Làm tiếp" như trước.
+     Câu chưa trả lời: Enter chỉ đưa con trỏ tới chỗ trả lời (không bỏ qua câu). */
+  const cardRef = useRef(null);
+  const enterAction = useRef(() => false);
+  const focusAfterEnter = useRef(false);
+  useEnterKey(() => enterAction.current(), !!(kind && scope && questions.length));
+  useEffect(() => {
+    if (!focusAfterEnter.current) return;
+    focusAfterEnter.current = false;
+    focusFirstAnswer(cardRef.current);
+  }, [index, phase]);
+
+  /* Hộp xác nhận nộp bài (đợt cuối GĐ 1): mở → tiêu điểm vào "Làm tiếp" (Enter = làm tiếp, không nộp);
+     Tab / Shift+Tab chỉ đi trong hộp; Esc hoặc bấm ra nền = "Làm tiếp"; đóng → tiêu điểm về chỗ đã mở hộp.
+     Logic nộp bài (submit) không đổi. */
+  const confirmBoxRef = useRef(null);
+  const confirmOpener = useRef(null);
+  const lastSubmitRef = useRef(null); // nút "Nộp bài 🏁" ở câu cuối: nơi trả tiêu điểm khi hộp được mở bằng Enter lúc chưa có tiêu điểm
+  const openConfirm = (opener) => {
+    const active = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    confirmOpener.current = opener || active || lastSubmitRef.current;
+    setConfirmOpen(true);
+  };
+  const closeConfirm = useCallback(() => setConfirmOpen(false), []);
+  useModalFocus(confirmOpen, confirmBoxRef, closeConfirm, confirmOpener);
+
   if (!kind || !scope) {
     return (
       <EmptyState
@@ -113,6 +149,20 @@ export default function TestSessionPage() {
     );
   }
 
+  enterAction.current = () => {
+    if (phase === 'intro') { focusAfterEnter.current = true; start(); return true; }
+    const cur = questions[index];
+    if (!isAnswered(cur, responses[cur.id])) return focusFirstAnswer(cardRef.current);
+    if (index < questions.length - 1) {
+      focusAfterEnter.current = true;
+      setIndex(index + 1);
+      setMatchActive(null);
+      return true;
+    }
+    openConfirm(); // chỉ mở hộp xác nhận – nộp bài vẫn phải chọn "Nộp bài" trong hộp
+    return true;
+  };
+
   if (phase === 'intro') {
     return (
       <div className="card test-intro page-enter" data-color={kind.color}>
@@ -128,11 +178,7 @@ export default function TestSessionPage() {
         <SampleBadge text="Đề mẫu tự sinh" />
         <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
           <Link to="/kiem-tra" className="btn btn--ghost">Quay lại</Link>
-          <button
-            type="button"
-            className="btn btn--secondary btn--lg"
-            onClick={() => { startedAt.current = Date.now(); setRemaining(kind.minutes * 60); setPhase('running'); }}
-          >
+          <button type="button" className="btn btn--secondary btn--lg" onClick={start}>
             Bắt đầu làm bài ⏱️
           </button>
         </div>
@@ -143,6 +189,14 @@ export default function TestSessionPage() {
   const q = questions[index];
   const answeredCount = questions.filter((qq) => isAnswered(qq, responses[qq.id])).length;
   const lowTime = remaining <= 60;
+  // Enter trong ô nhập đáp án, hoặc trên phương án đã chọn → "Câu sau" (câu cuối: mở hộp xác nhận)
+  const onAnswerKeyDown = (e) => {
+    if (!isPlainEnter(e) || !isAnswerSubmitTarget(e.target)) return;
+    if (!isAnswered(q, responses[q.id])) return;
+    e.preventDefault();
+    enterAction.current();
+    noteEnterAction();
+  };
 
   return (
     <div className="session test-session page-enter">
@@ -154,7 +208,7 @@ export default function TestSessionPage() {
         <div className={`timer ${lowTime ? 'is-low' : ''}`} role="timer" aria-label={`Thời gian còn lại ${formatDuration(remaining)}`}>
           ⏱️ {formatDuration(remaining)}
         </div>
-        <button type="button" className="btn btn--accent" onClick={() => setConfirmOpen(true)}>Nộp bài</button>
+        <button type="button" className="btn btn--accent" onClick={(e) => openConfirm(e.currentTarget)}>Nộp bài</button>
       </div>
 
       <div className="q-nav" role="navigation" aria-label="Chuyển câu hỏi">
@@ -172,7 +226,7 @@ export default function TestSessionPage() {
         ))}
       </div>
 
-      <div className="card session__card" key={q.id}>
+      <div className="card session__card" key={q.id} ref={cardRef} onKeyDown={onAnswerKeyDown}>
         <div className="small muted" style={{ marginBottom: 6 }}>Câu {index + 1}/{questions.length}</div>
         <QuestionView
           question={q}
@@ -189,20 +243,20 @@ export default function TestSessionPage() {
         {index < questions.length - 1 ? (
           <button type="button" className="btn" onClick={() => { setIndex(index + 1); setMatchActive(null); }}>Câu sau →</button>
         ) : (
-          <button type="button" className="btn btn--accent" onClick={() => setConfirmOpen(true)}>Nộp bài 🏁</button>
+          <button type="button" className="btn btn--accent" ref={lastSubmitRef} onClick={(e) => openConfirm(e.currentTarget)}>Nộp bài 🏁</button>
         )}
       </div>
 
       {confirmOpen && (
-        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={() => setConfirmOpen(false)}>
-          <div className="modal__box card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={closeConfirm}>
+          <div className="modal__box card" ref={confirmBoxRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <h2 id="confirm-title">Nộp bài nhé?</h2>
             <p>
               Em đã làm <strong>{answeredCount}/{questions.length}</strong> câu.
               {answeredCount < questions.length && ' Vẫn còn câu chưa làm đấy!'}
             </p>
             <div className="row" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn--ghost" onClick={() => setConfirmOpen(false)} autoFocus>Làm tiếp</button>
+              <button type="button" className="btn btn--ghost" onClick={closeConfirm} data-autofocus>Làm tiếp</button>
               <button type="button" className="btn btn--accent" onClick={submit}>Nộp bài</button>
             </div>
           </div>

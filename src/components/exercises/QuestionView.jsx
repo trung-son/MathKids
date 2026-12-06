@@ -82,7 +82,18 @@ function Operator({ q, value, onChange, locked }) {
 }
 
 /* ---------- Nối đáp án ---------- */
-const PAIR_COLORS = ['#4F80FF', '#FF9F43', '#3FBF8A', '#F06BA8', '#8B6CF6'];
+// Viền + vạch màu của ô đã nối: token --pair-1…5 (tokens.css) theo từng giao diện – sáng dùng tông đậm (≥ 3.49:1 trên
+// nền nút ở mọi trạng thái), tối giữ màu cũ (đã đạt). Màu cũ ở giao diện sáng: cam 2.04, xanh lá 2.33, hồng 2.85:1.
+const PAIR_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--pair-${n})`);
+// Nhãn số đã nối (chữ 15 px): cùng tông với màu cặp, đạt ≥ 4.5:1 ở cả hai giao diện
+// (chữ trắng trên màu cặp cũ chỉ 2.04–3.77:1).
+const PAIR_TAGS = [
+  { background: '#2F63E0', color: '#FFFFFF' }, // xanh dương đậm (như nút chính): 5.27:1
+  { background: '#FF9F43', color: '#4A3200' }, // cam giữ nguyên, chữ nâu đậm (như nút cam): 5.89:1
+  { background: '#1F6E50', color: '#FFFFFF' }, // xanh lá đậm: 6.17:1
+  { background: '#BC3A76', color: '#FFFFFF' }, // hồng đậm: 5.24:1
+  { background: '#6A4FD1', color: '#FFFFFF' }, // tím đậm: 5.75:1
+];
 function Match({ q, value = {}, onChange, locked, active, setActive }) {
   const pairedLeftOf = (right) => Object.keys(value).find((k) => value[k] === right);
   const choose = (right) => {
@@ -114,7 +125,7 @@ function Match({ q, value = {}, onChange, locked, active, setActive }) {
               aria-pressed={active === i}
             >
               {it.left}
-              {paired && <span className="match__tag" style={{ background: PAIR_COLORS[i] }}>{value[i]}</span>}
+              {paired && <span className="match__tag" style={PAIR_TAGS[i]}>{value[i]}</span>}
             </button>
           );
         })}

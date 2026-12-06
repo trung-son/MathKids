@@ -13,6 +13,15 @@
  *                     | { id, kind: 'v1-aggregate', at, sessions, answered, correct, byLesson } ],
  *   tests: [ …bản ghi bài kiểm tra, giữ nguyên cấu trúc v1 (kể cả details)… ],
  *   orphans: { lessons, answers, seen } | null   // dữ liệu v1 không còn khớp nội dung: giữ lại, không bỏ
+ *
+ *   // GĐ 2 (tài khoản + đồng bộ) – trường BỔ SUNG, dữ liệu cũ không có thì nhận giá trị mặc định:
+ *   owner:   null | { kind: 'guest' } | { kind: 'account', uid }   // chủ dữ liệu (null = dữ liệu cũ, chưa gắn chủ)
+ *   gen:     số nguyên ≥ 0   // "thế hệ" dữ liệu: mỗi lần "Xoá toàn bộ tiến độ" tăng 1. Khi gộp, thế hệ lớn hơn thắng
+ *                            // toàn bộ → dữ liệu cũ (trên cloud, máy khác, tab khác) không thể quay lại (đánh dấu xoá)
+ *   resetAt: thời điểm xoá gần nhất | null
+ *   clock:   đồng hồ logic   // ≥ mọi thời điểm đã thấy; thao tác mới luôn nhận thời điểm > clock (nextTime) → bản sửa
+ *                            // SAU (đã thấy bản trước) luôn thắng, kể cả khi đồng hồ máy chạy chậm/nhanh
+ *   …trường lạ (do phiên bản mới hơn ghi) được GIỮ NGUYÊN khi chuẩn hoá, không bị bỏ
  * }
  * LessonRecord:
  * {
@@ -30,6 +39,10 @@
  */
 
 export const SCHEMA_VERSION = 2;
+/** Lịch sử kiểm tra giữ tối đa 30 bài mới nhất (như v1) – áp dụng cả khi lưu lẫn khi gộp nhiều thiết bị. */
+export const MAX_TESTS = 30;
+/** Danh sách "bài vừa học" giữ tối đa 8 bài (như v1). */
+export const RECENT_LIMIT = 8;
 
 /** 8 phần của bài học – cùng thứ tự với LESSON_SECTIONS trong data/lessonContent.js (có kiểm thử đối chiếu). */
 export const SECTION_KEYS = ['objectives', 'warmUp', 'discovery', 'theory', 'examples', 'practice', 'application', 'textbook'];
@@ -39,6 +52,41 @@ export const LEGACY_ACCESS = 'v1-legacy';
 
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 const isTime = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+const isGen = (x) => Number.isInteger(x) && x >= 0;
+/** Mã tài khoản (Firebase UID): chữ, số, gạch – không chứa "/" hay khoảng trắng. */
+export const isUid = (x) => typeof x === 'string' && /^[\w-]{1,128}$/.test(x);
+
+/** Các trường đã biết của bản v2 – trường khác được giữ nguyên (tương thích phiên bản mới hơn). */
+const KNOWN_KEYS = new Set(['schemaVersion', 'migratedFrom', 'migratedAt', 'profile', 'settings', 'recentLessons', 'lessons',
+  'practiceSessions', 'tests', 'orphans', 'owner', 'gen', 'resetAt', 'clock']);
+
+/** Chuẩn hoá chủ dữ liệu: null (chưa gắn) | { kind: 'guest' } | { kind: 'account', uid }. */
+export function normalizeOwner(raw) {
+  if (!isObj(raw)) return null;
+  if (raw.kind === 'guest') return { kind: 'guest' };
+  if (raw.kind === 'account' && isUid(raw.uid)) return { kind: 'account', uid: raw.uid };
+  return null;
+}
+
+/** Lỗi khi cố gộp dữ liệu của hai chủ khác nhau (hai tài khoản, hoặc khách với tài khoản mà chưa qua bước xác nhận). */
+export class OwnerMismatchError extends Error {
+  constructor(a, b) {
+    super(`Không gộp dữ liệu của hai chủ khác nhau (${a?.kind || 'null'} ≠ ${b?.kind || 'null'})`);
+    this.name = 'OwnerMismatchError';
+    this.code = 'owner-mismatch';
+  }
+}
+
+export const sameOwner = (a, b) => (a == null && b == null)
+  || (a != null && b != null && a.kind === b.kind && (a.kind !== 'account' || a.uid === b.uid));
+
+/** Chủ của bản gộp: null đi với bất kỳ chủ nào; hai chủ khác nhau → ném OwnerMismatchError. */
+export function combineOwner(a, b) {
+  if (a == null) return b == null ? null : { ...b };
+  if (b == null) return { ...a };
+  if (!sameOwner(a, b)) throw new OwnerMismatchError(a, b);
+  return { ...a };
+}
 
 export function createEmptyProgress() {
   return {
@@ -52,6 +100,10 @@ export function createEmptyProgress() {
     practiceSessions: [],
     tests: [],
     orphans: null,
+    owner: null,
+    gen: 0,
+    resetAt: null,
+    clock: 0,
   };
 }
 
@@ -121,7 +173,65 @@ export function normalizeProgress(raw) {
   if (Array.isArray(raw.practiceSessions)) p.practiceSessions = raw.practiceSessions.filter((s) => isObj(s) && typeof s.id === 'string').map((s) => structuredClone(s));
   if (Array.isArray(raw.tests)) p.tests = raw.tests.filter((t) => isObj(t) && typeof t.id === 'string').map((t) => structuredClone(t));
   if (isObj(raw.orphans)) p.orphans = structuredClone(raw.orphans);
+  p.owner = normalizeOwner(raw.owner);
+  p.gen = isGen(raw.gen) ? raw.gen : 0;
+  p.resetAt = isTime(raw.resetAt) ? raw.resetAt : null;
+  p.clock = isTime(raw.clock) ? raw.clock : 0; // giá trị đã lưu; nextTime còn xét mọi thời điểm có trong dữ liệu
+  // Trường lạ (phiên bản mới hơn ghi): giữ nguyên, chỉ bỏ giá trị không lưu được dạng JSON
+  for (const [k, v] of Object.entries(raw)) {
+    if (KNOWN_KEYS.has(k) || v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+    try { p[k] = JSON.parse(JSON.stringify(v)); } catch { /* bỏ giá trị không chép được */ }
+  }
   return p;
+}
+
+/** Tên các trường lạ (không thuộc mô hình v2 hiện tại) đang được giữ trong bản tiến độ. */
+export const extraKeys = (p) => Object.keys(p || {}).filter((k) => !KNOWN_KEYS.has(k));
+
+/* ---------------- Đồng hồ logic ---------------- */
+
+/** Thời điểm lớn nhất đã có trong dữ liệu (hồ sơ, cài đặt, bài vừa học, bài học, lượt thử). */
+export function observedClock(p) {
+  const t = (x) => (isTime(x) ? x : 0);
+  let c = Math.max(t(p?.clock), t(p?.profile?.updatedAt), t(p?.settings?.updatedAt), t(p?.resetAt));
+  for (const r of p?.recentLessons || []) c = Math.max(c, t(r?.at));
+  for (const L of Object.values(p?.lessons || {})) {
+    c = Math.max(c, t(L?.updatedAt));
+    for (const e of Object.values(L?.answers || {})) for (const a of Object.values(e?.attempts || {})) c = Math.max(c, t(a?.at));
+  }
+  return c;
+}
+
+/**
+ * Thời điểm cho một thao tác mới: max(đồng hồ máy, clock + 1).
+ * Nhờ vậy thao tác làm SAU khi đã thấy dữ liệu của máy khác luôn có thời điểm lớn hơn – không phụ thuộc đồng hồ máy đúng/sai.
+ */
+export function nextTime(p, now) {
+  const wall = Number.isFinite(now) ? Math.floor(now) : 0;
+  return Math.max(wall, observedClock(p) + 1);
+}
+
+/** Ghi nhận thời điểm t vào đồng hồ logic (chỉ khi bản tiến độ thực sự đổi – giữ nguyên đối tượng nếu không đổi). */
+export function withClock(before, after, t) {
+  if (after === before || !isTime(t)) return after;
+  return (after.clock || 0) >= t ? after : { ...after, clock: t };
+}
+
+/* ---------------- Bài kiểm tra ---------------- */
+
+/** Thứ tự lịch sử kiểm tra: mới nhất trước, trùng thời điểm thì theo ID (cố định, không phụ thuộc thứ tự gộp). */
+export const testOrder = (x, y) => (y.finishedAt ?? 0) - (x.finishedAt ?? 0) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
+/** Lịch sử kiểm tra chuẩn: bỏ trùng ID (giữ bản có trước), sắp mới nhất trước, giữ MAX_TESTS bài. */
+export function canonicalTests(list) {
+  const seen = new Set();
+  const out = [];
+  for (const t of list || []) {
+    if (!isObj(t) || typeof t.id !== 'string' || seen.has(t.id)) continue;
+    seen.add(t.id);
+    out.push(t);
+  }
+  return out.sort(testOrder).slice(0, MAX_TESTS);
 }
 
 /* ---------------- Câu trả lời ---------------- */

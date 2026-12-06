@@ -7,6 +7,7 @@ import './styles/layout.css';
 import './styles/pages.css';
 import './styles/exercises.css';
 import './styles/lesson.css';
+import './styles/account.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

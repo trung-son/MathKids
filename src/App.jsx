@@ -1,5 +1,8 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { ProgressProvider } from './context/ProgressContext.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { SessionProvider } from './context/SessionContext.jsx';
+import { STORAGE_KEY, createLocalAdapter } from './services/storage.js';
+import { LESSON_SPECS, ADDED_QUESTION_IDS } from './services/lessonSpecs.js';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -18,6 +21,22 @@ import SgkViewerPage from './pages/SgkViewerPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
+import { RequireAuth } from './components/account/AccountWidgets.jsx';
+
+/**
+ * Tiến độ của khách: LocalAdapter (LocalStorage, khoá v2:guest) – tạo MỘT lần khi tải module, như trước đây.
+ * storageKey: khoá ProgressProvider theo dõi để đồng bộ giữa các tab.
+ * GĐ 2: SessionProvider chọn phiên khách (adapter này) hoặc phiên tài khoản (bộ nhớ riêng của tài khoản + đồng bộ Firestore)
+ * theo trạng thái đăng nhập (AuthProvider – Firebase Authentication).
+ */
+const guestAdapter = {
+  ...createLocalAdapter({ specs: LESSON_SPECS, addedIds: ADDED_QUESTION_IDS }),
+  storageKey: STORAGE_KEY,
+};
 
 /** Tạo phiên mới khi tham số trên URL thay đổi (reset trạng thái làm bài). */
 function Keyed({ children }) {
@@ -29,7 +48,8 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ThemeProvider>
-      <ProgressProvider>
+      <AuthProvider>
+      <SessionProvider guestAdapter={guestAdapter}>
         <ErrorBoundary>
           <Routes>
             <Route element={<AppLayout />}>
@@ -47,11 +67,16 @@ export default function App() {
               <Route path="sgk/:lessonId" element={<SgkViewerPage />} />
               <Route path="ho-so" element={<ProfilePage />} />
               <Route path="cai-dat" element={<SettingsPage />} />
+              <Route path="dang-nhap" element={<LoginPage />} />
+              <Route path="dang-ky" element={<RegisterPage />} />
+              <Route path="quen-mat-khau" element={<ForgotPasswordPage />} />
+              <Route path="tai-khoan" element={<RequireAuth><AccountPage /></RequireAuth>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </ErrorBoundary>
-      </ProgressProvider>
+      </SessionProvider>
+      </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
   );

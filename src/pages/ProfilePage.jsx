@@ -74,7 +74,7 @@ export default function ProfilePage() {
               ))}
             </ul>
           ) : (
-            <EmptyState icon="📘" title="Chưa hoàn thành bài nào" text="Đánh dấu “Đã học” ở trang bài học để ghi lại tiến độ." />
+            <EmptyState icon="📘" title="Chưa hoàn thành bài nào" text="Em vào mục Kiến thức và học lần lượt 8 phần của một bài. Đến phần cuối, em bấm “Hoàn thành bài”. Bài đã học xong sẽ hiện ở đây." />
           )}
         </section>
         <section className="card">

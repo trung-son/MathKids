@@ -1,7 +1,7 @@
 .question { display: flex; flex-direction: column; gap: var(--sp-4); }
 .question__type {
   align-self: flex-start; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
-  color: var(--secondary-600); background: var(--secondary-50); padding: 3px 12px; border-radius: var(--r-pill);
+  color: var(--warn-ink); background: var(--secondary-50); padding: 3px 12px; border-radius: var(--r-pill); /* 5.75:1 (#f29d1f cũ 2.02:1) */
 }
 .question__prompt { font-size: var(--fs-lg); font-weight: 700; margin: 0; line-height: 1.45; }
 .question__visual {
@@ -19,14 +19,14 @@
 .option:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-2px); }
 .option__key {
   width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
-  background: var(--primary-50); color: var(--primary-600); font-size: var(--fs-sm); font-weight: 800;
+  background: var(--primary-50); color: var(--primary-ink); font-size: var(--fs-sm); font-weight: 800;
 }
 .option.is-selected { border-color: var(--primary); background: var(--primary-50); }
-.option.is-selected .option__key { background: var(--primary); color: #fff; }
+.option.is-selected .option__key { background: var(--primary-strong); color: #fff; }
 .option.is-correct { border-color: var(--accent); background: var(--accent-50); }
-.option.is-correct .option__key { background: var(--accent); color: #fff; }
+.option.is-correct .option__key { background: var(--ok-strong); color: var(--surface); } /* như nút "Kiểm tra": sáng 6.17 · tối 10.44 */
 .option.is-wrong { border-color: var(--danger); background: var(--danger-50); }
-.option.is-wrong .option__key { background: var(--danger); color: #fff; }
+.option.is-wrong .option__key { background: var(--danger-strong); color: #fff; }
 .option:disabled { cursor: default; }
 
 /* Biểu thức + ô nhập */
@@ -55,7 +55,7 @@
   transition: transform var(--dur) var(--ease);
 }
 .op-btn:hover:not(:disabled) { transform: translateY(-3px); }
-.op-btn.is-selected { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 4px 0 var(--primary-edge); }
+.op-btn.is-selected { background: var(--primary-strong); color: #fff; border-color: var(--primary-ink); box-shadow: 0 4px 0 var(--primary-strong-edge); } /* viền: xem .chip đang chọn */
 .op-btn:disabled { cursor: default; }
 
 /* Nối */
@@ -68,8 +68,8 @@
   transition: all var(--dur);
 }
 .match__item--right { justify-content: center; font-family: var(--font-display); font-size: var(--fs-lg); }
-.match__item.is-active { border-color: var(--secondary); background: var(--secondary-50); transform: scale(1.03); }
-.match__item.is-target { border-style: dashed; border-color: var(--secondary); }
+.match__item.is-active { border-color: var(--secondary-strong); background: var(--secondary-50); transform: scale(1.03); }
+.match__item.is-target { border-style: dashed; border-color: var(--secondary-strong); } /* viền cam đậm: 3.99:1 (sáng); #ffb547 cũ 1.76:1 */
 .match__item.is-correct { background: var(--accent-50); }
 .match__item.is-wrong { background: var(--danger-50); }
 .match__item:disabled { cursor: default; opacity: 1; }
@@ -82,7 +82,7 @@
   min-width: 74px; height: 62px; padding: 0 12px; white-space: nowrap; border-radius: 16px; border: 3px dashed var(--border); background: var(--bg);
   font-family: var(--font-display); font-size: 1.4rem; font-weight: 800;
 }
-.order__slot.is-filled { border-style: solid; border-color: var(--primary); background: var(--primary-50); color: var(--primary-600); }
+.order__slot.is-filled { border-style: solid; border-color: var(--primary); background: var(--primary-50); color: var(--primary-ink); }
 .order__slot:disabled { cursor: default; }
 .order__pool { display: flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: center; }
 .num-tile {
@@ -99,7 +99,7 @@
   font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; padding: var(--sp-4) var(--sp-8);
   background: var(--bg); border-radius: var(--r-lg);
 }
-.column-calc__op { color: var(--secondary-600); align-self: center; margin-top: -1em; }
+.column-calc__op { color: var(--warn-ink); align-self: center; margin-top: -1em; }
 .column-calc__nums { display: flex; flex-direction: column; align-items: flex-end; letter-spacing: 0.15em; line-height: 1.25; }
 .column-calc__line { width: 100%; height: 4px; border-radius: 2px; background: var(--text); margin: 4px 0 8px; }
 .column-calc .num-input { text-align: right; padding-right: 0.2em; letter-spacing: 0.15em; }

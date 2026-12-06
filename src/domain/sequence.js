@@ -10,7 +10,8 @@
  *   warmUp      – câu khởi động đã có ≥ 1 lượt thử           (tự động; bài không có câu khởi động → confirm)
  *   discovery   – đã xem mọi bước + xác nhận "Hoàn thành"    (confirm, cần đủ bước)
  *   theory      – xác nhận "Em đã hiểu"                      (confirm)
- *   examples    – mọi ví dụ đã mở hết lời giải               (tự động)
+ *   examples    – tự động khi mọi ví dụ đã mở hết lời giải, HOẶC xác nhận "Tiếp tục" (GĐ 1.1: xem lời giải là
+ *                 KHÔNG bắt buộc. Bỏ qua thì chỉ ghi doneAt của phần; examplesDone chỉ ghi ví dụ đã thật sự mở hết lời giải)
  *   practice    – mọi câu Thực hành đã có ≥ 1 lượt thử        (tự động; sai vẫn tính đã thử)
  *   application – mọi câu Vận dụng đã có ≥ 1 lượt thử         (tự động)
  *   textbook    – xác nhận "Hoàn thành bài"                  (confirm; KHÔNG bắt buộc mở SGK – SGK chỉ để tham khảo.
@@ -21,6 +22,8 @@
 import { SECTION_KEYS, createEmptyLesson, isAttempted } from './progressModel.js';
 
 const AUTO = new Set(['warmUp', 'examples', 'practice', 'application']);
+/** Phần tự động nhưng vẫn cho xác nhận bằng nút "Tiếp tục" (không bắt buộc đạt điều kiện tự động). */
+const AUTO_OR_CONFIRM = new Set(['examples']);
 
 /** Thông số một bài lấy từ nội dung đã xác minh (lessonContent). */
 export function lessonSpecFromContent(content) {
@@ -91,6 +94,7 @@ export function confirmCriteriaMet(L, spec, key) {
     case 'theory': return true;
     case 'warmUp': return spec.warmUpIds.length === 0; // có câu khởi động thì hoàn thành tự động, không qua nút
     case 'discovery': return coversRange(L?.discoverySeen || [], spec.discoverySteps);
+    case 'examples': return true; // GĐ 1.1: xem lời giải không bắt buộc – bấm "Tiếp tục" là đủ
     case 'textbook': return true; // không còn bắt buộc mở SGK (chỉ cần học sinh bấm "Hoàn thành bài")
     default: return false;
   }
@@ -141,7 +145,7 @@ export function confirmSection(p, lessonId, key, spec, order, now) {
   if (g) return fail(p, g);
   const L = p.lessons[lessonId];
   if (isSectionDone(L, key)) return { progress: p, ok: true, reason: 'already-done' };
-  if (AUTO.has(key) && !(key === 'warmUp' && spec.warmUpIds.length === 0)) return fail(p, 'not-confirmable');
+  if (AUTO.has(key) && !AUTO_OR_CONFIRM.has(key) && !(key === 'warmUp' && spec.warmUpIds.length === 0)) return fail(p, 'not-confirmable');
   if (!confirmCriteriaMet(L, spec, key)) return fail(p, 'criteria-not-met');
   const next = withLesson(p, lessonId, (X) => {
     X.sections[key] = { doneAt: now };

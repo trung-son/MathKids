@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LESSONS, getLesson, getTopic, getLessonsOfTopic } from '../data/curriculum.js';
 import { EXERCISE_TYPE_MAP } from '../data/sample/exerciseTypes.js';
@@ -9,6 +9,7 @@ import ProgressBar from '../components/ui/ProgressBar.jsx';
 import Mascot from '../components/illustrations/Mascot.jsx';
 import { EmptyState } from '../components/ui/StateView.jsx';
 import { SampleBadge } from '../components/ui/DataBadge.jsx';
+import { useEnterKey, isPlainEnter, isAnswerSubmitTarget, focusFirstAnswer, noteEnterAction } from '../hooks/useEnterKey.js';
 
 const PRAISE = ['Giỏi quá! 🎉', 'Chính xác! ⭐', 'Tuyệt vời! 🌟', 'Đúng rồi! 👏'];
 const ENCOURAGE = ['Chưa đúng rồi, cố lên nhé! 💪', 'Gần đúng rồi, xem lại nha! 🤔'];
@@ -50,6 +51,18 @@ export default function PracticeSessionPage() {
     setMatchActive(null);
   };
 
+  /* Phím Enter = nút chính đang hiển thị: "Kiểm tra" → "Câu tiếp theo" / "Xem kết quả" → (màn tổng kết) "Luyện lượt mới".
+     Hành động được gán ở dưới (sau khi có câu hiện tại); hook gọi trước mọi lệnh return để giữ đúng thứ tự hook. */
+  const cardRef = useRef(null);
+  const enterAction = useRef(() => false);
+  const focusAfterEnter = useRef(false); // vừa chuyển câu bằng Enter → đưa con trỏ tới chỗ trả lời của câu mới
+  useEnterKey(() => enterAction.current(), questions.length > 0);
+  useEffect(() => {
+    if (!focusAfterEnter.current) return;
+    focusAfterEnter.current = false;
+    focusFirstAnswer(cardRef.current);
+  }, [index, seed, finished]);
+
   if (!questions.length) {
     return (
       <EmptyState
@@ -78,6 +91,25 @@ export default function PracticeSessionPage() {
       recordPractice(questions.map((qq) => ({ lessonId: qq.lessonId, correct: !!checked[qq.id] })));
       setFinished(true);
     }
+  };
+
+  enterAction.current = () => {
+    if (finished) { focusAfterEnter.current = true; restart(); return true; }
+    if (!isChecked) {
+      if (isAnswered(q, responses[q.id])) { onCheck(); return true; }
+      return focusFirstAnswer(cardRef.current); // chưa trả lời → đưa con trỏ tới chỗ trả lời
+    }
+    focusAfterEnter.current = true;
+    onNext();
+    return true;
+  };
+  // Enter trong ô nhập đáp án, hoặc trên phương án đã chọn → "Kiểm tra" (chưa trả lời thì không làm gì)
+  const onAnswerKeyDown = (e) => {
+    if (!isPlainEnter(e) || !isAnswerSubmitTarget(e.target)) return;
+    if (isChecked || !isAnswered(q, responses[q.id])) return;
+    e.preventDefault();
+    onCheck();
+    noteEnterAction();
   };
 
   /* ---------- Màn hình tổng kết ---------- */
@@ -132,7 +164,7 @@ export default function PracticeSessionPage() {
         <SampleBadge text="Mẫu" />
       </div>
 
-      <div className={`card session__card ${isChecked ? (checked[q.id] ? 'flash-ok' : 'flash-bad') : ''}`} key={q.id}>
+      <div className={`card session__card ${isChecked ? (checked[q.id] ? 'flash-ok' : 'flash-bad') : ''}`} key={q.id} ref={cardRef} onKeyDown={onAnswerKeyDown}>
         <QuestionView
           question={q}
           value={responses[q.id]}

@@ -8,9 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "validate:lessons": "node scripts/validate-lessons.mjs"
+    "validate:lessons": "node scripts/validate-lessons.mjs",
+    "check:firebase": "node scripts/firebase-check.mjs"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

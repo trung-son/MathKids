@@ -119,6 +119,29 @@ function orderQuestion(rng, numbers) {
 
 const factsQuestion = (prompt, tokens, answer) => ({ type: 'fill', prompt, tokens, answer: String(answer) });
 
+/* ---- dữ liệu cho các kĩ năng hình học, thời gian, khả năng (bổ sung để mỗi bài sinh đủ câu KHÁC NHAU) ----
+   Mỗi mẫu câu dựa đúng phần Ghi nhớ / Khám phá đã xác minh của bài tương ứng (Bài 25, 27, 29, 46, 47, 66).
+   Không chép nguyên văn câu hỏi trong bài học. */
+
+/** Tên đoạn thẳng: chữ cái in hoa trong bảng chữ cái tiếng Việt (không có F, J, W, Z). */
+const SEGMENTS = [['A', 'B'], ['C', 'D'], ['E', 'G'], ['H', 'K'], ['M', 'N'], ['P', 'Q']];
+
+/** Các buổi trong ngày theo SGK Bài 29: chiều 13 – 18 giờ, tối 19 – 21 giờ, đêm 22 – 24 giờ. */
+const partOfDay = (h) => (h <= 18 ? 'chiều' : h <= 21 ? 'tối' : 'đêm');
+
+/** Đồ vật quen thuộc có dạng khối trụ / khối cầu (theo Bài 46, 47). Biểu tượng chỉ để trang trí. */
+const SOLID_OBJECTS = [
+  ['⚽', 'Quả bóng', 'Khối cầu'], ['🥫', 'Hộp sữa hình lon', 'Khối trụ'], ['🍊', 'Quả cam', 'Khối cầu'],
+  ['🥁', 'Cái trống', 'Khối trụ'], ['🌍', 'Quả địa cầu', 'Khối cầu'], ['🕯️', 'Cây nến', 'Khối trụ'],
+  ['⚾', 'Quả bóng chày', 'Khối cầu'], ['🏐', 'Quả bóng chuyền', 'Khối cầu'], [null, 'Viên bi', 'Khối cầu'],
+  [null, 'Quả bóng bàn', 'Khối cầu'], [null, 'Khúc gỗ', 'Khối trụ'], [null, 'Ống tre', 'Khối trụ'],
+  [null, 'Ống đựng bút', 'Khối trụ'], [null, 'Ống nhựa', 'Khối trụ'], [null, 'Lon nước ngọt', 'Khối trụ'],
+];
+
+/** Lấy đồ vật trong hộp / túi (Bài 66): chắc chắn – có thể – không thể. */
+const DRAW_THINGS = [['Hộp', 'viên bi', 'bi'], ['Túi', 'viên bi', 'bi'], ['Hộp', 'quả bóng', 'bóng'], ['Túi', 'quả bóng', 'bóng']];
+const DRAW_COLORS = ['đỏ', 'xanh', 'vàng', 'tím', 'trắng'];
+
 /* ------------------------- phép tính mẫu ------------------------- */
 
 const factAddNoCarry100 = (rng) => {
@@ -328,13 +351,47 @@ export const SKILLS = {
   },
   'hinh-phang': {
     label: 'Hình phẳng',
-    types: ['mcq'],
-    make(rng) {
+    types: ['mcq', 'fill', 'operator', 'word'],
+    make(rng, type) {
+      const [[p1, q1], [p2, q2]] = shuffle(rng, SEGMENTS);
+      if (type === 'fill') {
+        // Đo độ dài đoạn thẳng: đặt vạch 0 của thước trùng với một đầu, đầu kia ở vạch nào thì dài bấy nhiêu cm (Bài 25, 27)
+        const n = randInt(rng, 2, 12);
+        return factsQuestion(`Đặt vạch 0 của thước trùng với điểm ${p1}. Điểm ${q1} ở đúng vạch ${n} của thước. Đoạn thẳng ${p1}${q1} dài bao nhiêu xăng-ti-mét?`, [`${p1}${q1}`, '=', BLANK, 'cm'], n);
+      }
+      if (type === 'operator') {
+        const a = randInt(rng, 2, 15);
+        const b = rng() < 0.2 ? a : randInt(rng, 2, 15);
+        return { ...compareQuestion(rng, a, b), prompt: `So sánh độ dài hai đoạn thẳng: ${p1}${q1} dài ${a} cm, ${p2}${q2} dài ${b} cm. Chọn dấu thích hợp (>, <, =).`, tokens: [`${a} cm`, BLANK, `${b} cm`] };
+      }
+      if (type === 'word') {
+        const a = randInt(rng, 6, 15), b = randInt(rng, 2, 5);
+        if (rng() < 0.5) {
+          return { type, prompt: `Đoạn thẳng ${p1}${q1} dài ${a} cm. Đoạn thẳng ${p2}${q2} dài hơn đoạn thẳng ${p1}${q1} ${b} cm. Hỏi đoạn thẳng ${p2}${q2} dài bao nhiêu xăng-ti-mét?`, answer: String(a + b), unit: 'cm' };
+        }
+        return { type, prompt: `Đoạn thẳng ${p1}${q1} dài ${a} cm. Đoạn thẳng ${p2}${q2} ngắn hơn đoạn thẳng ${p1}${q1} ${b} cm. Hỏi đoạn thẳng ${p2}${q2} dài bao nhiêu xăng-ti-mét?`, answer: String(a - b), unit: 'cm' };
+      }
+      if (rng() < 0.35) {
+        // Vẽ đoạn thẳng có độ dài cho trước (4 bước, Bài 27)
+        const n = randInt(rng, 3, 12);
+        return {
+          type: 'mcq',
+          prompt: `Em vẽ đoạn thẳng ${p1}${q1} dài ${n} cm: chấm điểm ${p1}, đặt vạch 0 của thước trùng với điểm ${p1}. Em chấm điểm ${q1} ở vạch nào của thước?`,
+          options: shuffle(rng, [`Vạch ${n}`, `Vạch ${n - 1}`, `Vạch ${n + 1}`, 'Vạch 0']),
+          answer: `Vạch ${n}`,
+        };
+      }
       const q = pick(rng, [
         { prompt: 'Hình tứ giác có mấy cạnh?', answer: '4', options: ['3', '4', '5', '6'] },
         { prompt: 'Ba điểm cùng nằm trên một đường thẳng được gọi là:', answer: 'Ba điểm thẳng hàng', options: ['Ba điểm thẳng hàng', 'Đường gấp khúc', 'Đường cong', 'Hình tứ giác'] },
         { prompt: 'Đoạn thẳng AB có mấy điểm đầu mút?', answer: '2', options: ['1', '2', '3', '4'] },
         { prompt: 'Hình tứ giác có mấy đỉnh?', answer: '4', options: ['2', '3', '4', '5'] },
+        { prompt: 'Ta dùng gì để đặt tên điểm?', answer: 'Chữ cái in hoa', options: ['Chữ cái in hoa', 'Chữ số', 'Dấu phép tính'] },
+        { prompt: 'Muốn kiểm tra ba điểm có thẳng hàng hay không, em có thể dùng:', answer: 'Thước thẳng', options: ['Thước thẳng', 'Cân đĩa', 'Đồng hồ'] },
+        { prompt: 'Khi đo độ dài đoạn thẳng, vạch 0 của thước phải đặt trùng với:', answer: 'Một đầu của đoạn thẳng', options: ['Một đầu của đoạn thẳng', 'Điểm ở giữa đoạn thẳng', 'Bất kì điểm nào'] },
+        { prompt: 'Đường nào được vẽ kéo dài qua hai điểm, không dừng lại ở hai điểm đó?', answer: 'Đường thẳng', options: ['Đường thẳng', 'Đoạn thẳng', 'Đường cong'] },
+        { prompt: 'Chiếc cầu vồng trên bầu trời có dạng đường gì?', answer: 'Đường cong', options: ['Đường cong', 'Đường thẳng', 'Đoạn thẳng'] },
+        { prompt: 'Gấp tờ giấy hình vuông theo hai đường chéo rồi cắt ra, em được các hình gì?', answer: 'Hình tam giác', options: ['Hình tam giác', 'Hình tròn', 'Hình chữ nhật'] },
       ]);
       return { type: 'mcq', prompt: q.prompt, options: shuffle(rng, q.options), answer: q.answer };
     },
@@ -356,14 +413,26 @@ export const SKILLS = {
     types: ['fill', 'mcq'],
     make(rng, type) {
       if (type === 'fill') {
-        return rng() < 0.5
-          ? factsQuestion('Điền số thích hợp.', ['1 ngày', '=', BLANK, 'giờ'], 24)
-          : factsQuestion('Điền số thích hợp.', ['1 giờ', '=', BLANK, 'phút'], 60);
+        const r = rng();
+        if (r < 0.2) {
+          return rng() < 0.5
+            ? factsQuestion('Điền số thích hợp.', ['1 ngày', '=', BLANK, 'giờ'], 24)
+            : factsQuestion('Điền số thích hợp.', ['1 giờ', '=', BLANK, 'phút'], 60);
+        }
+        if (r < 0.6) {
+          // Cách gọi giờ theo buổi (Bài 29): 13 giờ còn gọi là 1 giờ chiều, 19 giờ – 7 giờ tối, 22 giờ – 10 giờ đêm
+          const h = randInt(rng, 13, 23);
+          return factsQuestion('Điền số thích hợp.', [`${h - 12} giờ ${partOfDay(h)}`, 'còn gọi là', BLANK, 'giờ'], h);
+        }
+        // Đồng hồ kim: kim ngắn chỉ giờ, kim dài chỉ số 12 là giờ đúng (Bài 29)
+        const h = randInt(rng, 1, 12);
+        return factsQuestion(`Kim ngắn chỉ số ${h}, kim dài chỉ số 12. Đồng hồ chỉ mấy giờ?`, [BLANK, 'giờ'], h);
       }
-      const h = randInt(rng, 13, 17);
-      const ans = `${h - 12} giờ chiều`;
-      const pool = [13, 14, 15, 16, 17].map((x) => `${x - 12} giờ chiều`).concat([`${h - 12} giờ sáng`]);
-      return { type: 'mcq', prompt: `${h} giờ còn gọi là:`, options: textOptions(rng, ans, pool), answer: ans };
+      const h = randInt(rng, 13, 23);
+      const k = h - 12, part = partOfDay(h);
+      const ans = `${k} giờ ${part}`;
+      const near = shuffle(rng, [k - 2, k - 1, k + 1, k + 2].filter((x) => x >= 1 && x <= 12)).slice(0, 2);
+      return { type: 'mcq', prompt: `${h} giờ còn gọi là:`, options: shuffle(rng, [ans, `${k} giờ sáng`, ...near.map((x) => `${x} giờ ${part}`)]), answer: ans };
     },
   },
   'ngay-thang': {
@@ -435,13 +504,19 @@ export const SKILLS = {
   'chia-5': { label: 'Bảng chia 5', types: ['fill', 'match', 'mcq', 'word'], make: arithmetic({ fact: factDiv([5]), word: wordDiv }) },
   'hinh-khoi': {
     label: 'Khối trụ, khối cầu',
-    types: ['mcq'],
-    make(rng) {
-      const obj = pick(rng, [
-        ['⚽', 'Quả bóng', 'Khối cầu'], ['🥫', 'Hộp sữa hình lon', 'Khối trụ'], ['🍊', 'Quả cam', 'Khối cầu'],
-        ['🥁', 'Cái trống', 'Khối trụ'], ['🌍', 'Quả địa cầu', 'Khối cầu'], ['🕯️', 'Cây nến', 'Khối trụ'],
-      ]);
-      return { type: 'mcq', visual: obj[0], prompt: `${obj[1]} có dạng khối gì?`, options: ['Khối trụ', 'Khối cầu'], answer: obj[2] };
+    types: ['mcq', 'fill'],
+    make(rng, type) {
+      if (type === 'fill') {
+        // Đếm khối trụ / khối cầu trong một nhóm đồ vật (Bài 46, 47) – tên đồ vật nằm trong đề để không phải đoán hình
+        const shape = rng() < 0.5 ? 'Khối cầu' : 'Khối trụ';
+        const objs = shuffle(rng, SOLID_OBJECTS).slice(0, randInt(rng, 4, 5));
+        const count = objs.filter((o) => o[2] === shape).length;
+        if (count === 0) return null;
+        const names = objs.map((o) => o[1].charAt(0).toLowerCase() + o[1].slice(1)).join(', ');
+        return factsQuestion(`Có các đồ vật: ${names}. Có bao nhiêu đồ vật có dạng ${shape.toLowerCase()}?`, [BLANK, 'đồ vật'], count);
+      }
+      const obj = pick(rng, SOLID_OBJECTS);
+      return { type: 'mcq', ...(obj[0] ? { visual: obj[0] } : {}), prompt: `${obj[1]} có dạng khối gì?`, options: ['Khối trụ', 'Khối cầu'], answer: obj[2] };
     },
   },
   'don-vi-chuc-tram': {
@@ -567,13 +642,35 @@ export const SKILLS = {
     label: 'Chắc chắn, có thể, không thể',
     types: ['mcq'],
     make(rng) {
-      const q = pick(rng, [
-        ['Hộp chỉ có bi đỏ. Lấy ra 1 viên bi, viên bi đó ___ là bi đỏ.', 'chắc chắn'],
-        ['Hộp chỉ có bi đỏ. Lấy ra 1 viên bi, viên bi đó ___ là bi xanh.', 'không thể'],
-        ['Hộp có bi đỏ và bi xanh. Lấy ra 1 viên bi, viên bi đó ___ là bi xanh.', 'có thể'],
-        ['Túi chỉ có kẹo cam. Lấy ra 1 cái kẹo, cái kẹo đó ___ là kẹo cam.', 'chắc chắn'],
-        ['Túi có kẹo cam và kẹo dâu. Lấy ra 1 cái kẹo, cái kẹo đó ___ là kẹo dâu.', 'có thể'],
-      ]);
+      const r = rng();
+      let q;
+      if (r < 0.25) {
+        q = pick(rng, [
+          ['Hộp chỉ có bi đỏ. Lấy ra 1 viên bi, viên bi đó ___ là bi đỏ.', 'chắc chắn'],
+          ['Hộp chỉ có bi đỏ. Lấy ra 1 viên bi, viên bi đó ___ là bi xanh.', 'không thể'],
+          ['Hộp có bi đỏ và bi xanh. Lấy ra 1 viên bi, viên bi đó ___ là bi xanh.', 'có thể'],
+          ['Túi chỉ có kẹo cam. Lấy ra 1 cái kẹo, cái kẹo đó ___ là kẹo cam.', 'chắc chắn'],
+          ['Túi có kẹo cam và kẹo dâu. Lấy ra 1 cái kẹo, cái kẹo đó ___ là kẹo dâu.', 'có thể'],
+        ]);
+      } else if (r < 0.8) {
+        // Bài 66: mọi đồ vật đều màu đó → chắc chắn; chỉ một số → có thể; không có màu đó → không thể
+        const [box, unit, short] = pick(rng, DRAW_THINGS);
+        const [c1, c2, c3] = shuffle(rng, DRAW_COLORS);
+        const onlyOne = rng() < 0.5;
+        const inside = onlyOne ? `${box} chỉ có ${short} ${c1}.` : `${box} có ${short} ${c1} và ${short} ${c2}.`;
+        const asked = pick(rng, onlyOne ? [c1, c2] : [c1, c2, c3]);
+        const answer = onlyOne ? (asked === c1 ? 'chắc chắn' : 'không thể') : asked === c3 ? 'không thể' : 'có thể';
+        q = [`${inside} Lấy ra 1 ${unit}, ${unit} đó ___ là ${short} ${asked}.`, answer];
+      } else {
+        // Bài 66: xúc xắc 6 mặt (1 đến 6 chấm) – nghĩ đến mọi mặt có thể xuất hiện
+        const dice = 'Gieo một con xúc xắc 6 mặt (có từ 1 đến 6 chấm).';
+        if (rng() < 0.75) {
+          const n = randInt(rng, 1, 9);
+          q = [`${dice} Mặt trên ___ có ${n} chấm.`, n <= 6 ? 'có thể' : 'không thể'];
+        } else {
+          q = [`${dice} Mặt trên ___ có ít hơn ${randInt(rng, 7, 10)} chấm.`, 'chắc chắn'];
+        }
+      }
       return { type: 'mcq', prompt: `Chọn từ thích hợp: ${q[0]}`, options: ['chắc chắn', 'có thể', 'không thể'], answer: q[1] };
     },
   },

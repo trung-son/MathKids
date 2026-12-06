@@ -8,6 +8,7 @@ export const MAIN_NAV = [
 ];
 
 export const ACCOUNT_NAV = [
+  { to: '/tai-khoan', label: 'Tài khoản', icon: '🔐', color: 'purple' },
   { to: '/ho-so', label: 'Hồ sơ học tập', icon: '🧒', color: 'yellow' },
   { to: '/cai-dat', label: 'Cài đặt', icon: '⚙️', color: 'blue' },
 ];

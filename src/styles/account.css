@@ -1,0 +1,65 @@
+/* ================== Tài khoản & đồng bộ (GĐ 2) – dùng lại token màu đã đạt tương phản ở GĐ 1 ================== */
+
+/* Trang Đăng nhập / Đăng ký / Quên mật khẩu */
+.auth { max-width: 560px; margin: 0 auto; }
+.auth__body { gap: var(--sp-4); }
+.auth__foot { text-align: center; }
+.auth__foot p { margin: 0 0 6px; }
+.auth__pw { display: flex; gap: var(--sp-2); align-items: center; }
+.auth__pw .input { flex: 1; min-width: 0; }
+.auth__pw-toggle { flex-shrink: 0; min-width: 64px; }
+.input[aria-invalid='true'] { border-color: var(--danger-ink); }
+
+/* Thông báo thành công (nền xanh lá nhạt, chữ thường: tương phản như .notice) */
+.notice--ok { background: var(--accent-50); border-color: var(--ok-border); }
+
+/* Nút tài khoản / trạng thái đồng bộ trên thanh đầu trang */
+.account-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: var(--r-pill); border: 2px solid var(--border); background: var(--surface);
+  font-weight: 800; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; text-decoration: none;
+}
+.account-chip:hover { border-color: var(--primary-ink); }
+.account-chip--guest { color: var(--primary-ink); }
+.account-chip--ok { border-color: var(--ok-border); }
+.account-chip--warn { border-color: var(--warn-border); background: var(--secondary-50); color: var(--warn-ink); }
+.account-chip--error { border-color: var(--danger-border); background: var(--danger-50); color: var(--danger-ink); }
+.account-chip__spin { display: inline-block; animation: spin 1.2s linear infinite; }
+.reduce-motion .account-chip__spin { animation: none; }
+@media (max-width: 760px) {
+  .account-chip { padding: 0 10px; min-width: 40px; justify-content: center; }
+  .account-chip__text { display: none; } /* điện thoại: chỉ biểu tượng (có title + aria-label) */
+}
+
+/* Thông báo mất kết nối ở đầu nội dung */
+.sync-notice { margin-bottom: var(--sp-4); }
+
+/* Trang Tài khoản */
+.account-card h2 { margin-top: 0; }
+.account-info { display: grid; grid-template-columns: max-content 1fr; gap: 8px var(--sp-4); margin: 0; }
+.account-info dt { font-weight: 800; color: var(--text-muted); }
+.account-info dd { margin: 0; overflow-wrap: anywhere; }
+.sync-line { font-weight: 700; }
+.sync-line--ok { color: var(--ok-text); }
+.sync-line--warn { color: var(--warn-ink); }
+.sync-line--error { color: var(--danger-ink); }
+.guest-summary { margin: 0 0 var(--sp-3); padding-left: 1.3em; }
+.guest-summary li { margin: 2px 0; }
+
+/* Hộp thoại hỏi nhập tiến độ khách: tiêu đề nhận tiêu điểm (không nút nào được chọn sẵn) */
+.modal__box h2[tabindex='-1']:focus { outline: none; }
+.modal__box h2[tabindex='-1']:focus-visible { outline: 3px solid var(--primary-ink); outline-offset: 4px; border-radius: 6px; }
+
+/* Thông báo nổi ngắn (đã nhập / để riêng) */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--sp-6) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 90; width: min(520px, calc(100% - 2 * var(--sp-4)));
+  display: flex; gap: var(--sp-3); align-items: center;
+  padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--ok-border); box-shadow: var(--shadow-md);
+}
+.toast p { margin: 0; flex: 1; font-size: var(--fs-sm); }
+@media (max-width: 760px) { .toast { bottom: calc(var(--bottomnav-h) + var(--sp-3) + env(safe-area-inset-bottom)); } }
+
+/* Đang tải tiến độ của tài khoản (thiết bị mới, lần đầu đăng nhập) */
+.app-loading { min-height: 100vh; display: grid; place-items: center; }

@@ -4,10 +4,9 @@
  * nhưng ghi vào cấu trúc v2. Không áp luật học tuần tự (bật ở GĐ 4).
  * Hàm trả về chính đối tượng cũ khi không có gì thay đổi (giống reducer cũ: tránh lưu/vẽ lại thừa).
  */
-import { SECTION_KEYS, createEmptyLesson, createEmptyProgress } from './progressModel.js';
+import { SECTION_KEYS, RECENT_LIMIT, createEmptyLesson, createEmptyProgress, canonicalTests, normalizeOwner, nextTime } from './progressModel.js';
 
-const MAX_RECENT = 8; // như v1
-const MAX_TESTS = 30; // như v1 (giữ nguyên hành vi lưu bài kiểm tra)
+const MAX_RECENT = RECENT_LIMIT; // như v1
 
 function withLesson(p, lessonId, fn) {
   const L = structuredClone(p.lessons[lessonId] || createEmptyLesson());
@@ -60,9 +59,13 @@ export function recordLessonAnswer(p, lessonId, questionId, attempt) {
   });
 }
 
-/** Lưu kết quả bài kiểm tra (như v1: mới nhất trước, giữ 30 bài). */
+/**
+ * Lưu kết quả bài kiểm tra (như v1: mới nhất trước, giữ 30 bài).
+ * GĐ 2: dùng CHUNG quy tắc với phép gộp (canonicalTests: bỏ trùng ID, mới nhất trước theo finishedAt rồi ID, 30 bài)
+ * → lưu rồi gộp với thiết bị khác cho cùng một danh sách, không còn dao động 30 ↔ 61.
+ */
 export function saveTestResult(p, result) {
-  return { ...p, tests: [structuredClone(result), ...p.tests].slice(0, MAX_TESTS) };
+  return { ...p, tests: canonicalTests([structuredClone(result), ...p.tests]) };
 }
 
 export function setNickname(p, name, now) {
@@ -74,7 +77,14 @@ export function setSetting(p, key, value, now) {
   return { ...p, settings: { ...p.settings, [key]: !!value, updatedAt: now } };
 }
 
-/** "Xoá dữ liệu" trong Cài đặt (như v1: đưa về trạng thái mặc định). Không đụng tới khoá v1 và bản sao lưu. */
-export function resetProgress() {
-  return createEmptyProgress();
+/**
+ * "Xoá toàn bộ tiến độ" trong Cài đặt (như v1: đưa về trạng thái mặc định). Không đụng tới khoá v1 và bản sao lưu.
+ * GĐ 2 – đánh dấu xoá: tăng thế hệ (gen + 1) và ghi thời điểm xoá. Khi gộp, thế hệ mới thắng toàn bộ → dữ liệu trước lần
+ * xoá ở cloud / thiết bị khác / tab khác KHÔNG quay lại. Giữ chủ dữ liệu (owner) và đồng hồ logic.
+ * @param p   bản tiến độ hiện tại (không truyền → coi như bản rỗng, thế hệ 0)
+ * @param now thời điểm (đồng hồ máy) – được nâng theo đồng hồ logic
+ */
+export function resetProgress(p, now = 0) {
+  const t = nextTime(p, now);
+  return { ...createEmptyProgress(), owner: normalizeOwner(p?.owner), gen: (Number.isInteger(p?.gen) && p.gen >= 0 ? p.gen : 0) + 1, resetAt: t, clock: t };
 }
