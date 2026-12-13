@@ -55,7 +55,9 @@ export default function PdfPageViewer({ file, pdfPage, zoom = 1, fitMax = 900, o
         await task.promise;
         if (!cancelled) setStatus('ready');
       } catch (e) {
-        if (cancelled || e?.name === 'RenderingCancelledException') return;
+        // Chỉ bỏ qua khi chính component huỷ lượt vẽ (đổi trang, đổi zoom, rời trang). Lượt vẽ bị huỷ mà component
+        // không huỷ (RenderingCancelledException) nghĩa là tài liệu đã bị đóng do lỗi mạng → báo lỗi để hiện "Thử lại".
+        if (cancelled) return;
         console.error('[SGK] Lỗi tải PDF:', e);
         setError(e);
         setStatus('error');

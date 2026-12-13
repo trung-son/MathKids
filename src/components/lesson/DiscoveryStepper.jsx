@@ -67,7 +67,7 @@ export default function DiscoveryStepper({ steps, lessonId, seen, onStepSeen, on
       <div className="stepper__nav">
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setI(i - 1)} disabled={i === 0}>← Ý trước</button>
         <span className="small muted">Ý {i + 1}/{steps.length}</span>
-        <button type="button" className="btn btn--sm" onClick={() => setI(i + 1)} disabled={last}>Ý tiếp →</button>
+        <button type="button" className="btn btn--sm stepper__next" onClick={() => setI(i + 1)} disabled={last}>Ý tiếp →</button>
       </div>
     </div>
   );

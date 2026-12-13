@@ -24,13 +24,13 @@ h1 { font-size: var(--fs-2xl); font-weight: 800; }
 h2 { font-size: var(--fs-xl); font-weight: 800; }
 h3 { font-size: var(--fs-lg); font-weight: 700; }
 p { margin: 0 0 var(--sp-3); }
-a { color: var(--primary); text-decoration: none; }
+a { color: var(--primary-ink); text-decoration: none; } /* liên kết chữ: 5.27:1 (sáng) / 7.07:1 (tối); #4f80ff cũ chỉ 3.37–3.58:1 */
 img, svg { max-width: 100%; display: block; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
 :focus-visible {
-  outline: 3px solid var(--secondary);
+  outline: 3px solid var(--focus-ring); /* cam đậm (sáng) / cam sáng (tối): ≥ 3:1 so với nền xung quanh */
   outline-offset: 2px;
   border-radius: 8px;
 }

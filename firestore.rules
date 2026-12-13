@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// MathKids – Firestore Security Rules
+// Dán toàn bộ file này vào Firebase Console → Firestore Database → Rules → Publish
+// (hoặc `firebase deploy --only firestore:rules` nếu dùng Firebase CLI).
+//
+// Nguyên tắc:
+//   – Mỗi tài khoản CHỈ đọc/ghi được dữ liệu dưới users/{uid} của CHÍNH mình (uid lấy từ Firebase Auth).
+//   – Không ai liệt kê được danh sách người dùng; không có quy tắc mở cho mọi người.
+//   – Mọi đường dẫn khác: từ chối (mặc định của Firestore khi không có quy tắc khớp).
+//   – Tài liệu gốc users/{uid}: mỗi lần ghi phải tăng rev đúng 1 (ghi có điều kiện của bộ máy đồng bộ) và không được
+//     giảm gen (thế hệ dữ liệu – "Xoá toàn bộ tiến độ" không thể bị đảo ngược bằng cách ghi lại thế hệ cũ).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function knownGroup(group) {
+      return group in ['profile', 'settings', 'progress', 'lessons', 'practice', 'tests'];
+    }
+
+    function validMeta(data) {
+      return data.rev is int && data.rev >= 1 && data.gen is int && data.gen >= 0;
+    }
+
+    // Tài liệu gốc của một tài khoản: { schema, gen, rev, resetAt, clock, updatedAt, createdAt }
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && request.resource.data.schema == 2
+        && request.resource.data.rev == 1
+        && validMeta(request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.schema == 2
+        && validMeta(request.resource.data)
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.gen >= resource.data.gen;
+      allow delete: if isOwner(uid);
+
+      // Dữ liệu học: profile/main, settings/main, progress/main, lessons/{bài}, practice/{lượt}, tests/{bài kiểm tra}
+      match /{group}/{docId} {
+        allow read: if isOwner(uid) && knownGroup(group);
+        allow create, update: if isOwner(uid)
+          && knownGroup(group)
+          && validMeta(request.resource.data)
+          && (group != 'profile'
+              || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30));
+        allow delete: if isOwner(uid) && knownGroup(group);
+      }
+    }
+  }
+}

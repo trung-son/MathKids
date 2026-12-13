@@ -18,10 +18,12 @@ function spaFallback404() {
   };
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isPreview }) => ({
   // Trang được triển khai tại https://trung-son.github.io/MathKids/ → mọi asset, PDF và đường dẫn đều nằm dưới /MathKids/.
   // Khi chạy dev (npm run dev) vẫn dùng '/' để mở http://localhost:5173/ như trước.
-  base: command === 'build' ? '/MathKids/' : '/',
+  // `npm run preview` phục vụ chính bản build trong dist/ (vốn trỏ tới /MathKids/assets/…) nên phải dùng cùng base với build;
+  // Vite gọi lệnh preview với command 'serve' nên cần kiểm tra thêm isPreview → mở http://localhost:4173/MathKids/.
+  base: command === 'build' || isPreview ? '/MathKids/' : '/',
   plugins: [react(), spaFallback404()],
   server: { port: 5173, open: false },
 }));

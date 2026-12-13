@@ -14,9 +14,15 @@
  * Nếu sao lưu thất bại: KHÔNG ghi v2 và không lưu gì trong phiên (chế độ chỉ đọc), v1 vẫn nguyên → lần sau thử lại.
  * Chạy lại an toàn: đã có v2 hợp lệ thì không chuyển đổi lại, không ghi đè, không nhân đôi dữ liệu.
  * Mọi thao tác bọc try/catch: trình duyệt chặn bộ nhớ thì app vẫn chạy (chỉ không lưu được).
+ *
+ * GĐ 2 (tài khoản + đồng bộ): ghi = ĐỌC → GỘP → GHI (saveMerged). Tab khác vừa ghi khoá v2:guest thì gộp với bản đó
+ * trước khi ghi → hai tab cùng học không làm mất thao tác của nhau (trước đây tab ghi sau ghi đè tab ghi trước).
+ * Dữ liệu khách giữ owner = null (dữ liệu khách/cũ). Nó nằm ở khoá riêng (v2:guest); dữ liệu tài khoản nằm ở khoá
+ * v2:acct:<uid> và luôn có owner tài khoản → không bao giờ tự gộp; chỉ vào tài khoản qua mergeGuestIntoAccount (đã xác nhận).
  */
 import { planMigration } from '../domain/migrate.js';
-import { normalizeProgress, createEmptyProgress } from '../domain/progressModel.js';
+import { normalizeProgress, createEmptyProgress, sameOwner } from '../domain/progressModel.js';
+import { mergeProgress } from '../domain/merge.js';
 
 export const V1_KEY = 'mathkids:progress:v1';
 export const V1_BACKUP_KEY = 'mathkids:progress:v1:backup';
@@ -43,6 +49,7 @@ export function createLocalAdapter({ storage, specs, addedIds, now = () => Date.
   const store = () => storage ?? globalThis.window?.localStorage;
   const get = (k) => store().getItem(k);
   const set = (k, v) => store().setItem(k, v);
+  let lastRaw; // chuỗi v2 lần cuối đọc/ghi – khác chuỗi đang lưu nghĩa là tab khác vừa ghi
 
   function deviceId() {
     let id = null;
@@ -89,6 +96,7 @@ export function createLocalAdapter({ storage, specs, addedIds, now = () => Date.
     if (plan.status === 'already-v2') {
       // có thể còn thiếu bản sao lưu (vd. v2 tạo trước, v1 xuất hiện sau) → bổ sung, không ảnh hưởng v2
       if (plan.backupWrite != null) { try { set(V1_BACKUP_KEY, plan.backupWrite); } catch { /* bỏ qua: v1 vẫn nguyên */ } }
+      lastRaw = v2Raw;
       return { progress: normalizeProgress(JSON.parse(v2Raw)), status: 'already-v2', readOnly: false, error: null, report: null };
     }
 
@@ -102,22 +110,53 @@ export function createLocalAdapter({ storage, specs, addedIds, now = () => Date.
       }
     }
     try {
-      set(GUEST_KEY, JSON.stringify(plan.v2Write));
+      lastRaw = JSON.stringify(plan.v2Write);
+      set(GUEST_KEY, lastRaw);
     } catch (e) {
       return { progress: plan.v2Write, status: 'save-failed', readOnly: false, error: e, report: plan.report };
     }
     return { progress: plan.v2Write, status: plan.status, readOnly: false, error: null, report: { ...(plan.report || {}), corruptKept } };
   }
 
-  /** Lưu tiến độ v2. Không bao giờ ghi khoá v1. */
-  function save(progress) {
+  /** Đọc bản v2 khách đang lưu (không chuyển đổi, không ghi). null = chưa có / hỏng. Dùng khi tab khác vừa ghi. */
+  function read() {
     try {
-      set(GUEST_KEY, JSON.stringify(progress));
-      return true;
+      const raw = get(GUEST_KEY);
+      if (raw == null) return null;
+      const d = JSON.parse(raw);
+      if (d == null || typeof d !== 'object' || Array.isArray(d) || d.schemaVersion !== 2) return null;
+      return normalizeProgress(d);
     } catch {
-      return false;
+      return null;
     }
   }
 
-  return { load, save, deviceId, newId: randomId };
+  /**
+   * Lưu tiến độ v2 (ĐỌC → GỘP → GHI). Không bao giờ ghi khoá v1.
+   * Trả về { ok, progress }: progress là bản đã lưu – có thể chứa thêm thay đổi của tab khác (nơi gọi nên dùng bản này).
+   */
+  function saveMerged(progress) {
+    try {
+      let next = progress;
+      const cur = get(GUEST_KEY);
+      if (cur != null && cur !== lastRaw) {
+        let stored = null;
+        try { const d = JSON.parse(cur); if (d && typeof d === 'object' && d.schemaVersion === 2) stored = normalizeProgress(d); } catch { stored = null; }
+        if (stored && sameOwner(stored.owner ?? null, next?.owner ?? null)) next = mergeProgress(stored, next);
+      }
+      const raw = JSON.stringify(next);
+      if (raw !== cur) set(GUEST_KEY, raw);
+      lastRaw = raw;
+      return { ok: true, progress: next };
+    } catch {
+      return { ok: false, progress };
+    }
+  }
+
+  /** Lưu tiến độ v2 (như saveMerged, chỉ trả về đúng/sai – giữ giao diện cũ). */
+  function save(progress) {
+    return saveMerged(progress).ok;
+  }
+
+  return { load, save, saveMerged, read, deviceId, newId: randomId };
 }

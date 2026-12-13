@@ -13,6 +13,7 @@ import QuizItem from '../components/lesson/QuizItem.jsx';
 import DiscoveryStepper from '../components/lesson/DiscoveryStepper.jsx';
 import ExampleCard from '../components/lesson/ExampleCard.jsx';
 import SgkModal from '../components/sgk/SgkModal.jsx';
+import { useEnterKey, focusFirstAnswer } from '../hooks/useEnterKey.js';
 import NotFoundPage from './NotFoundPage.jsx';
 
 /*
@@ -24,6 +25,10 @@ import NotFoundPage from './NotFoundPage.jsx';
  * – Không lưu "phần hiện tại": phần đang học suy ra từ dữ liệu (lessonCursor). Xem lại phần cũ không đổi tiến độ.
  * – Nút xác nhận gộp vào "Tiếp tục": Mục tiêu và Khám phá (khi đã xem đủ các ý) – "Tiếp tục" hoàn thành luôn phần;
  *   Ghi nhớ – "Em đã hiểu, tiếp tục"; SGK – "Hoàn thành bài" (KHÔNG bắt buộc mở SGK).
+ * – Ví dụ (GĐ 1.1): xem lời giải KHÔNG bắt buộc. "Tiếp tục" luôn bấm được và hoàn thành phần; ví dụ chỉ được ghi
+ *   "Đã xem lời giải" khi em thật sự mở hết lời giải (bỏ qua thì không ghi).
+ * – Phím Enter (GĐ 1.1) = nút chính đang hiển thị: Kiểm tra câu đã trả lời → Ý tiếp (Khám phá) → Tiếp tục /
+ *   Hoàn thành bài → Học bài tiếp; còn câu chưa làm thì đưa con trỏ tới câu đó. Quy tắc chung: hooks/useEnterKey.js.
  * – Mọi chỗ mở SGK trong bài (nút đầu bài, Khám phá, phần 8) mở CÙNG MỘT CỬA SỔ NỔI (SgkModal) ngay trên trang bài –
  *   không chuyển trang; liên kết vẫn giữ địa chỉ trang SGK độc lập (mở tab mới bằng chuột giữa vẫn được).
  *   Mở/đóng SGK không hoàn thành gì.
@@ -31,8 +36,11 @@ import NotFoundPage from './NotFoundPage.jsx';
 
 const SECTION_META = Object.fromEntries(LESSON_SECTIONS.map((s, i) => [s.key, { ...s, index: i }]));
 const TOTAL = LESSON_SECTIONS.length;
-/** Phần hoàn thành bằng nút "Tiếp tục" (xác nhận); các phần còn lại hoàn thành tự động theo điều kiện GĐ 3. */
-const CONFIRM_ON_CONTINUE = new Set(['objectives', 'discovery', 'theory']);
+/** Phần hoàn thành bằng nút "Tiếp tục" (xác nhận); các phần còn lại hoàn thành tự động theo điều kiện GĐ 3.
+ *  Ví dụ: tự hoàn thành khi đã mở hết lời giải, hoặc bấm "Tiếp tục" để bỏ qua phần xem lời giải (GĐ 1.1). */
+const CONFIRM_ON_CONTINUE = new Set(['objectives', 'discovery', 'theory', 'examples']);
+/** Phần có lời khen "Em đã hoàn thành phần …" khi điều kiện tự động vừa đạt. */
+const AUTO_DONE_NOTE = new Set(['warmUp', 'examples', 'practice', 'application']);
 
 function reduceMotionOn(flag) {
   return flag || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -151,8 +159,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
       if (!canContinue) hint = 'Em hãy trả lời câu Thử sức rồi bấm “Kiểm tra” để tiếp tục nhé! Làm sai vẫn được tính.';
       break;
     case 'examples':
-      canContinue = st.done;
-      if (!canContinue) hint = `Em hãy xem cách giải của cả ${content.examples.length} ví dụ (đã xem ${examplesSeen}/${content.examples.length}) để tiếp tục nhé!`;
+      canContinue = true; // xem lời giải không bắt buộc (GĐ 1.1)
       break;
     case 'practice':
       canContinue = st.done;
@@ -181,9 +188,34 @@ function VerifiedLesson({ lesson, content, openSgk }) {
   };
   const continueLabel = key === 'theory' && !st.done ? 'Em đã hiểu, tiếp tục →' : 'Tiếp tục →';
   // Lời khen khi phần tự động vừa đạt điều kiện (lúc đang học, chưa hoàn thành bài)
-  const autoDoneNote = st.done && !done && !CONFIRM_ON_CONTINUE.has(key) && key !== 'textbook' && (
+  const autoDoneNote = st.done && !done && AUTO_DONE_NOTE.has(key) && (
     <p className="section-done" role="status">🌟 Em đã hoàn thành phần {SECTION_META[key].title}! Bấm “Tiếp tục” để sang phần sau.</p>
   );
+
+  /* ----- Phím Enter: làm đúng việc của nút chính đang hiển thị (quy tắc chung: hooks/useEnterKey.js) ----- */
+  const stackRef = useRef(null);
+  useEnterKey(() => {
+    const rootEl = stackRef.current;
+    if (!rootEl) return false;
+    // 1) Câu đã trả lời nhưng chưa kiểm tra → bấm đúng nút "Kiểm tra" của câu đó (cùng hàm check(), không chấm hai lần)
+    const pendingCheck = rootEl.querySelector('.quiz .quiz__check:not([disabled])');
+    if (pendingCheck) { pendingCheck.click(); return true; }
+    // 2) Khám phá: còn ý chưa xem → "Ý tiếp" (hoặc ý chưa xem đầu tiên nếu đang ở ý cuối)
+    if (key === 'discovery' && !canContinue) {
+      const nextIdea = rootEl.querySelector('.stepper__next:not([disabled])') || rootEl.querySelectorAll('.stepper__dot')[missingIdeas[0]];
+      if (nextIdea) { nextIdea.click(); return true; }
+    }
+    // 3) "Tiếp tục" / "Em đã hiểu, tiếp tục" / "✓ Hoàn thành bài" đang bấm được
+    if (canContinue && !(last && st.done)) { goOn(); return true; }
+    // 4) Đã hoàn thành bài ở phần cuối → "Học bài tiếp"
+    if (last && st.done) {
+      const nextLesson = rootEl.querySelector('.finish-card .btn--accent');
+      if (nextLesson) { nextLesson.click(); return true; }
+      return false;
+    }
+    // 5) Còn câu chưa làm → đưa con trỏ tới câu đó để em trả lời
+    return focusFirstAnswer([...rootEl.querySelectorAll('.quiz')].find((qz) => !qz.matches('.is-ok, .is-bad')));
+  });
 
   /* ----- Nội dung từng phần (giữ nguyên nội dung và chức năng) ----- */
   const body = {
@@ -226,7 +258,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
     ),
     examples: (
       <>
-        <p className="muted small">Em bấm “Xem cách giải” ở từng ví dụ. Đã xem lời giải {examplesSeen}/{content.examples.length} ví dụ.</p>
+        <p className="muted small">Em có thể bấm “Xem cách giải” để xem lời giải của từng ví dụ, hoặc bấm “Tiếp tục” để sang phần sau. Đã xem lời giải {examplesSeen}/{content.examples.length} ví dụ.</p>
         <div className="stack">
           {content.examples.map((ex, i) => (
             <ExampleCard key={i} example={ex} index={i} solved={sv.examplesDone.has(i)} onSolved={() => markExampleDone(lesson.id, i)} />
@@ -295,7 +327,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
         </div>
       </div>
 
-      <div className="stack">
+      <div className="stack" ref={stackRef}>
         <Section k={key} st={st} note={autoDoneNote}>{body[key]}</Section>
 
         <div className="lesson-stepnav">

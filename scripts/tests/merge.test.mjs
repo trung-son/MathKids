@@ -100,7 +100,7 @@ test('25. Lượt thử: hợp theo ID – không mất lượt trên 2 thiết 
   assert.equal(s.lastAt, NOW + 4);
 });
 
-test('26. Luyện tập và kiểm tra: hợp theo ID, không đếm trùng, không cắt bớt; bài gần đây giữ 8 mục mới nhất', () => {
+test('26. Luyện tập và kiểm tra: hợp theo ID, không đếm trùng; kiểm tra giữ 30 bài mới nhất (GĐ 2); bài gần đây giữ 8 mục mới nhất', () => {
   const a = createEmptyProgress();
   const b = createEmptyProgress();
   a.practiceSessions = [
@@ -114,12 +114,14 @@ test('26. Luyện tập và kiểm tra: hợp theo ID, không đếm trùng, kh�
   const m = mergeProgress(a, b);
   assert.deepEqual(practiceTotals(m), { sessions: 6, answered: 43, correct: 33, byLesson: { 'bai-1': { answered: 40, correct: 31 }, 'bai-2': { answered: 2, correct: 1 }, 'bai-3': { answered: 1, correct: 1 } } });
   assert.deepEqual(practiceTotals(mergeProgress(m, a)), practiceTotals(m));
-  // 25 bài kiểm tra mỗi bên, 5 trùng → 45, mới nhất trước, không cắt còn 30
+  // 25 bài kiểm tra mỗi bên, 5 trùng → 45 bài khác nhau. GĐ 2 (thay đổi có chủ đích – lỗi 2 của báo cáo audit):
+  // gộp dùng CHUNG giới hạn với khi lưu → giữ 30 bài mới nhất (kt-44 … kt-15), không còn dao động 30 ↔ 61.
   a.tests = Array.from({ length: 25 }, (_, i) => ({ id: `kt-${i}`, finishedAt: NOW + i, details: [] }));
   b.tests = Array.from({ length: 25 }, (_, i) => ({ id: `kt-${i + 20}`, finishedAt: NOW + i + 20, details: [] }));
   const tests = mergeProgress(a, b).tests;
-  assert.equal(tests.length, 45);
+  assert.equal(tests.length, 30);
   assert.equal(tests[0].id, 'kt-44');
+  assert.equal(tests[29].id, 'kt-15');
   // bài gần đây
   a.recentLessons = ORDER.slice(0, 6).map((id, i) => ({ lessonId: id, at: NOW + i }));
   b.recentLessons = ORDER.slice(3, 10).map((id, i) => ({ lessonId: id, at: NOW + 100 + i }));

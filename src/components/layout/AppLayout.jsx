@@ -6,6 +6,9 @@ import ProgressBar from '../ui/ProgressBar.jsx';
 import Logo from './Logo.jsx';
 import ErrorBoundary from '../ErrorBoundary.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import { AccountChip, SyncNotice, GuestImportDialog, AccountEffects } from '../account/AccountWidgets.jsx';
+import { RewardsWatcher } from '../rewards/RewardWidgets.jsx';
+import { getAvatar } from '../../data/avatars.js';
 
 function SideLink({ item }) {
   return (
@@ -18,8 +21,9 @@ function SideLink({ item }) {
 
 export default function AppLayout() {
   const { pathname } = useLocation();
-  const { state, completedCount, totalLessons, percent, saveFailed } = useProgress();
+  const { state, completedCount, totalLessons, percent, saveFailed, progress } = useProgress();
   const name = state.profile.name.trim();
+  const avatar = getAvatar(progress.profile?.avatar);
 
   // Cuộn lên đầu khi đổi trang
   useEffect(() => {
@@ -54,8 +58,9 @@ export default function AppLayout() {
             Xin chào, <strong>{name || 'bạn nhỏ'}</strong> 👋
           </div>
           <div className="spacer" />
-          <Link to="/ho-so" className="avatar" aria-label="Hồ sơ học tập" title="Hồ sơ học tập">
-            {(name[0] || '🙂').toUpperCase()}
+          <AccountChip />
+          <Link to="/ho-so" className={`avatar ${avatar ? 'avatar--pic' : ''}`} data-color={avatar?.color} aria-label="Hồ sơ học tập" title="Hồ sơ học tập">
+            {avatar ? <span aria-hidden="true">{avatar.icon}</span> : (name[0] || '🙂').toUpperCase()}
           </Link>
           <ThemeToggle />
           <Link to="/cai-dat" className="icon-btn" aria-label="Cài đặt" title="Cài đặt">⚙️</Link>
@@ -68,11 +73,18 @@ export default function AppLayout() {
               <p>Trình duyệt đang chặn bộ nhớ (LocalStorage) nên tiến độ học sẽ không được lưu lại.</p>
             </div>
           )}
+          <SyncNotice />
           <ErrorBoundary key={pathname}>
-            <Outlet />
+            <div className="route-enter">
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </main>
       </div>
+
+      <GuestImportDialog />
+      <AccountEffects />
+      <RewardsWatcher />
 
       <nav className="bottom-nav" aria-label="Điều hướng nhanh">
         {MAIN_NAV.map((item) => (
