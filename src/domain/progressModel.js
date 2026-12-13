@@ -5,7 +5,7 @@
  * Cấu trúc v2:
  * {
  *   schemaVersion: 2, migratedFrom: 'v1' | null, migratedAt: number | null,
- *   profile:  { nickname, updatedAt },
+ *   profile:  { nickname, updatedAt, avatar? },   // avatar: mã ảnh minh hoạ (GĐ 3), không có khi chưa chọn
  *   settings: { largeText, reduceMotion, updatedAt },
  *   recentLessons: [{ lessonId, at }],
  *   lessons: { [lessonId]: LessonRecord },
@@ -53,6 +53,8 @@ export const LEGACY_ACCESS = 'v1-legacy';
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 const isTime = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const isGen = (x) => Number.isInteger(x) && x >= 0;
+/** Mã ảnh đại diện minh hoạ (vd. 'cat', 'rocket'). */
+export const isAvatarId = (x) => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x);
 /** Mã tài khoản (Firebase UID): chữ, số, gạch – không chứa "/" hay khoảng trắng. */
 export const isUid = (x) => typeof x === 'string' && /^[\w-]{1,128}$/.test(x);
 
@@ -162,6 +164,8 @@ export function normalizeProgress(raw) {
   if (isObj(raw.profile)) {
     p.profile.nickname = typeof raw.profile.nickname === 'string' ? raw.profile.nickname.slice(0, 30) : '';
     p.profile.updatedAt = isTime(raw.profile.updatedAt) ? raw.profile.updatedAt : 0;
+    // Ảnh đại diện minh hoạ (mã trong danh sách có sẵn – không phải ảnh thật của trẻ). Chỉ có trường khi đã chọn.
+    if (isAvatarId(raw.profile.avatar)) p.profile.avatar = raw.profile.avatar;
   }
   if (isObj(raw.settings)) {
     p.settings.largeText = raw.settings.largeText === true;

@@ -4,12 +4,12 @@
  * Không lưu cả lịch sử học vào MỘT tài liệu (giới hạn 1 MiB/tài liệu): mỗi nhóm dữ liệu một tài liệu riêng.
  *
  *   users/{uid}                         gốc: { schema: 2, gen, rev, resetAt, clock, updatedAt, createdAt }
- *   users/{uid}/profile/main            hồ sơ, tên hiển thị:   { nickname, updatedAt }
+ *   users/{uid}/profile/main            hồ sơ, tên hiển thị:   { nickname, updatedAt, avatar? }
  *   users/{uid}/settings/main           cài đặt cá nhân:       { largeText, reduceMotion, updatedAt }
  *   users/{uid}/progress/main           tiến độ chung:         { migratedFrom, migratedAt, recentLessons, orphansJson, extrasJson }
  *   users/{uid}/lessons/{lessonId}      MỘT bài học:           { lessonId, completedAt (bài đã hoàn thành), sections / seen /
  *                                                                discoverySeen / examplesDone (phần đã xem, đã xong), answers… }
- *   users/{uid}/practice/{id}           MỘT lượt luyện tập:    { session }
+ *   users/{uid}/practice/{id}           MỘT lượt luyện tập / lượt chơi trò chơi (kind 'game'): { session }
  *   users/{uid}/tests/{id}              MỘT bài kiểm tra:      { id, kindId, title, score, total, correct, finishedAt…, json }
  *
  * Mọi tài liệu con có thêm { gen, rev }: gen = thế hệ dữ liệu (tài liệu có gen < gen của gốc là dữ liệu trước lần
@@ -85,7 +85,7 @@ function testPayload(t) {
 export function encodeProgress(raw) {
   const p = normalizeProgress(raw);
   const docs = new Map();
-  docs.set(pathOf('profile', SINGLETON_ID), { nickname: p.profile.nickname, updatedAt: p.profile.updatedAt });
+  docs.set(pathOf('profile', SINGLETON_ID), { nickname: p.profile.nickname, updatedAt: p.profile.updatedAt, ...(p.profile.avatar ? { avatar: p.profile.avatar } : {}) });
   docs.set(pathOf('settings', SINGLETON_ID), { largeText: p.settings.largeText, reduceMotion: p.settings.reduceMotion, updatedAt: p.settings.updatedAt });
   const extras = {};
   for (const k of extraKeys(p)) extras[k] = p[k];
@@ -113,7 +113,7 @@ export function stripMeta(data) {
 
 function decodeOne(p, group, docId, payload) {
   try {
-    if (group === 'profile') p.profile = { nickname: payload.nickname, updatedAt: payload.updatedAt };
+    if (group === 'profile') p.profile = { nickname: payload.nickname, updatedAt: payload.updatedAt, ...(payload.avatar ? { avatar: payload.avatar } : {}) };
     else if (group === 'settings') p.settings = { largeText: payload.largeText, reduceMotion: payload.reduceMotion, updatedAt: payload.updatedAt };
     else if (group === 'progress') {
       p.migratedFrom = payload.migratedFrom ?? null;

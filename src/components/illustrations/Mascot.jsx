@@ -26,13 +26,15 @@ export default function Mascot({ size = 180, mood = 'happy', className = '' }) {
       {/* má */}
       <circle cx="58" cy="108" r="9" fill="#ff8fb1" opacity="0.55" />
       <circle cx="122" cy="108" r="9" fill="#ff8fb1" opacity="0.55" />
-      {/* mắt */}
+      {/* mắt (chớp mắt nhẹ – tắt khi giảm chuyển động) */}
+      <g className="mascot__eyes">
       <ellipse cx="70" cy="86" rx="10" ry="12" fill="#fff" />
       <ellipse cx="110" cy="86" rx="10" ry="12" fill="#fff" />
       <circle cx="72" cy="89" r="6" fill="#26334d" />
       <circle cx="112" cy="89" r="6" fill="#26334d" />
       <circle cx="74" cy="86" r="2" fill="#fff" />
       <circle cx="114" cy="86" r="2" fill="#fff" />
+      </g>
       {/* miệng */}
       {mouth ? (
         <path d={mouth} stroke="#26334d" strokeWidth="4" fill="none" strokeLinecap="round" />
@@ -40,12 +42,12 @@ export default function Mascot({ size = 180, mood = 'happy', className = '' }) {
         <ellipse cx="90" cy="114" rx="7" ry="9" fill="#26334d" />
       )}
       {/* tay cầm bảng */}
-      <g transform="rotate(-10 146 128)">
+      <g className="mascot__board"><g transform="rotate(-10 146 128)">
         <rect x="120" y="108" width="52" height="40" rx="10" fill="#fff" stroke="#FFB547" strokeWidth="4" />
         <text x="146" y="135" textAnchor="middle" fontFamily="Baloo 2, Nunito, sans-serif" fontWeight="800" fontSize="17" fill="#26334d">
           2+3
         </text>
-      </g>
+      </g></g>
       <circle cx="124" cy="132" r="8" fill="#4F80FF" stroke="#3a6af0" strokeWidth="2" />
       <defs>
         <radialGradient id="mk-shine" cx="0.35" cy="0.3" r="0.7">

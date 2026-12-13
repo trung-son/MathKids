@@ -69,7 +69,15 @@ export function saveTestResult(p, result) {
 }
 
 export function setNickname(p, name, now) {
-  return { ...p, profile: { nickname: String(name).slice(0, 30), updatedAt: now } };
+  // giữ các trường khác của hồ sơ (ảnh đại diện)
+  return { ...p, profile: { ...p.profile, nickname: String(name).slice(0, 30), updatedAt: now } };
+}
+
+/** Chọn ảnh đại diện minh hoạ (mã trong danh sách có sẵn). */
+export function setAvatar(p, avatar, now) {
+  if (typeof avatar !== 'string' || !/^[a-z0-9-]{1,24}$/.test(avatar)) return p;
+  if (p.profile?.avatar === avatar) return p;
+  return { ...p, profile: { ...p.profile, avatar, updatedAt: now } };
 }
 
 export function setSetting(p, key, value, now) {

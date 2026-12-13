@@ -28,7 +28,14 @@ export default function TestSessionPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { saveTestResult, newId } = useProgress();
-  const kind = getTestKind(params.get('loai'));
+  // GĐ 3: số câu chọn được (?so=10…30); thời gian làm bài tăng/giảm theo tỉ lệ số câu
+  const baseKind = getTestKind(params.get('loai'));
+  const soParam = Math.min(30, Math.max(5, Number(params.get('so')) || 0));
+  const soRaw = params.get('so');
+  const kind = useMemo(
+    () => (baseKind && soRaw ? { ...baseKind, count: soParam, minutes: Math.max(5, Math.round((baseKind.minutes * soParam) / baseKind.count)) } : baseKind),
+    [baseKind, soRaw, soParam],
+  );
   const scope = resolveScope(kind, params);
 
   const [phase, setPhase] = useState('intro'); // intro | running

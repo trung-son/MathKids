@@ -105,12 +105,40 @@
   --assumed-text: #6a4fd1;
   --assumed-border: #c6b6f5;
   --star-empty: #e0e6f3;
+  --star-on: #c27a00;            /* sao đã đạt: 3.46:1 trên trắng, 3.19:1 trên --brand-50 (đồ hoạ cần ≥ 3:1) */
+  --star-off: #7d8aa6;           /* sao chưa đạt (☆): 3.47:1 trên trắng, 3.2:1 trên --brand-50 */
   --glass: rgba(245, 248, 255, 0.86);   /* thanh trên cùng (mờ) */
   --glass-strong: rgba(245, 248, 255, 0.95);
   --hero-ghost-bg: rgba(255, 255, 255, 0.95);
   --backdrop: rgba(38, 51, 77, 0.45);
   --paper-bg: #eef2fb;           /* vùng quanh trang PDF */
   --fig-paper: transparent;      /* nền "tờ giấy" của hình minh hoạ (chỉ có màu ở giao diện tối) */
+
+  /* ===== GĐ 3 – Design system v2: CAM là màu nhận diện; xanh dương = học tập; tím = khám phá/trò chơi; vàng = thành tích ===== */
+  --brand: #ff8a1f;              /* nền nút chính (chữ --on-brand 6.7:1) */
+  --brand-400: #ffa53d;
+  --brand-200: #ffd3a3;
+  --brand-100: #ffe7cc;
+  --brand-50: #fff4e8;
+  --brand-edge: #d96a00;         /* cạnh nổi dưới nút cam */
+  --brand-ink: #a34a00;          /* chữ cam trên nền sáng: 5.5:1 trên --brand-50, 6.2:1 trên trắng */
+  --on-brand: #3a1a00;           /* chữ trên nền cam */
+  --explore: #7c5cf0;            /* tím – khám phá, trò chơi */
+  --explore-50: #f1edff;
+  --explore-ink: #5b3fc4;        /* chữ tím trên nền sáng: 6.6:1 trên trắng, 5.7:1 trên --explore-50 */
+  --reward: #f5b927;             /* vàng – thành tích */
+  --reward-50: #fff8e1;
+  --reward-ink: #7a5300;         /* chữ vàng đậm: 6.4:1 trên --reward-50 */
+  --learn: #4f80ff;              /* xanh dương – học tập */
+  --learn-50: #ebf1ff;
+  --hero-grad: linear-gradient(135deg, #fff1df 0%, #ffe4ee 52%, #ebe6ff 100%);
+  /* Vệt màu nền: đủ nhạt để chữ phụ / liên kết nằm thẳng trên nền vẫn ≥ 4.5:1 ở chỗ đậm nhất (--primary-ink ≥ 4.57:1) */
+  --blob-1: rgba(255, 159, 67, 0.10);
+  --blob-2: rgba(139, 108, 246, 0.07);
+  --blob-3: rgba(79, 128, 255, 0.07);
+  --shadow-card: 0 1px 2px rgba(38, 51, 77, 0.06), 0 10px 28px rgba(38, 51, 77, 0.07);
+  --shadow-lift: 0 2px 4px rgba(38, 51, 77, 0.06), 0 18px 40px rgba(255, 138, 31, 0.16);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
 
@@ -174,12 +202,37 @@ html[data-theme='dark'] {
   --assumed-text: #c4b2ff;
   --assumed-border: #5d4ba3;
   --star-empty: #3a4563;
+  --star-on: #ffcf4d;            /* 10:1 trên nền thẻ tối */
+  --star-off: #8792ad;           /* 4.9:1 trên nền thẻ tối */
   --glass: rgba(20, 26, 41, 0.86);
   --glass-strong: rgba(20, 26, 41, 0.95);
   --hero-ghost-bg: #1e2638;
   --backdrop: rgba(0, 0, 0, 0.6);
   --paper-bg: #1a2133;
   --fig-paper: #e9eef7;
+  /* GĐ 3 – design system v2 (giao diện tối) */
+  --brand: #ff9f43;
+  --brand-400: #ffb36b;
+  --brand-200: #7a4a1c;
+  --brand-100: #4a2f17;
+  --brand-50: #3a2614;
+  --brand-edge: #d97a1e;
+  --brand-ink: #ffb870;          /* chữ cam trên nền tối: 8.4:1 trên --surface, 7.6:1 trên --brand-50 */
+  --on-brand: #2a1300;
+  --explore: #9b82ff;
+  --explore-50: #2a2347;
+  --explore-ink: #c4b2ff;        /* 8.3:1 trên --surface */
+  --reward: #f5b927;
+  --reward-50: #3a3318;
+  --reward-ink: #ffd76a;         /* 9.6:1 trên --reward-50 */
+  --learn: #4f80ff;
+  --learn-50: #1f2c4d;
+  --hero-grad: linear-gradient(135deg, #3a2614 0%, #3a1f33 52%, #262448 100%);
+  --blob-1: rgba(255, 159, 67, 0.10);
+  --blob-2: rgba(139, 108, 246, 0.10);
+  --blob-3: rgba(79, 128, 255, 0.08);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.28);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 40px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 

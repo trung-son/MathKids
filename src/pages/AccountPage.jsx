@@ -8,6 +8,9 @@ import { FormMessage } from '../components/account/AuthShell.jsx';
 import { GuestSummaryList, useGuestData } from '../components/account/AccountWidgets.jsx';
 import { authErrorMessage, syncStatusText } from '../services/firebase/authErrors.js';
 import { readGuestImport, writeGuestImport } from '../services/accountStore.js';
+import { deleteAccount } from '../services/accountDeletion.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { AvatarFace } from '../components/account/AvatarPicker.jsx';
 
 const time = (t) => (t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 
@@ -24,6 +27,19 @@ export default function AccountPage() {
   const [busy, setBusy] = useState('');
   const [pendingWarn, setPendingWarn] = useState(false);
   const [decision, setDecision] = useState(() => (session.uid ? readGuestImport(session.uid) : null));
+  const [del, setDel] = useState({ open: false, password: '', sure: false, error: '', busy: false });
+  const { notify } = useToast();
+  const doDelete = async (e) => {
+    e.preventDefault();
+    if (!del.sure || !del.password || del.busy) return;
+    setDel((d) => ({ ...d, busy: true, error: '' }));
+    try {
+      await deleteAccount({ password: del.password, stopSync: () => session.stop(), beforeDeleteUser: () => navigate('/', { replace: true }) });
+      notify({ icon: '👋', title: 'Đã xoá tài khoản', text: 'Tài khoản và tiến độ trên máy chủ đã được xoá. Tiến độ khách trên máy này vẫn còn.', tone: 'brand', timeout: 8000 });
+    } catch (err) {
+      setDel((d) => ({ ...d, busy: false, error: authErrorMessage(err) }));
+    }
+  };
   const t = syncStatusText(status);
   const user = auth.user;
 
@@ -70,7 +86,9 @@ export default function AccountPage() {
         <section className="card account-card">
           <h2>Thông tin</h2>
           <dl className="account-info">
+            <dt>Ảnh</dt><dd><AvatarFace size={44} /> <Link to="/ho-so">Đổi ảnh</Link></dd>
             <dt>Email</dt><dd>{user?.email || 'Đang tải…'}</dd>
+            {user?.createdAt && <><dt>Tham gia</dt><dd>{new Date(user.createdAt).toLocaleDateString('vi-VN')}</dd></>}
             <dt>Biệt danh</dt><dd>{state.profile.name || <span className="muted">Chưa đặt</span>} · <Link to="/cai-dat">Đổi</Link></dd>
             <dt>Tiến độ</dt><dd>{completedCount}/{totalLessons} bài đã học xong</dd>
           </dl>
@@ -151,6 +169,33 @@ export default function AccountPage() {
             <button type="button" className="btn btn--ghost" disabled={busy === 'signout'} onClick={() => signOut(false)}>
               {busy === 'signout' ? 'Đang lưu và đăng xuất…' : '🚪 Đăng xuất'}
             </button>
+          )}
+        </section>
+
+        <section className="card account-card account-danger" aria-labelledby="delete-title">
+          <h2 id="delete-title">Xoá tài khoản</h2>
+          <p className="small muted">
+            Xoá hẳn tài khoản, toàn bộ tiến độ trên máy chủ và bản của tài khoản trên máy này. Không thể hoàn tác.
+            Tiến độ khách trên máy này không bị ảnh hưởng.
+          </p>
+          {!del.open ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDel((d) => ({ ...d, open: true }))}>🗑️ Tôi muốn xoá tài khoản…</button>
+          ) : (
+            <form className="stack" onSubmit={doDelete} noValidate aria-busy={del.busy}>
+              <div className="field">
+                <label htmlFor="del-password">Nhập mật khẩu để xác nhận (dành cho bố mẹ)</label>
+                <input id="del-password" className="input" type="password" autoComplete="current-password" value={del.password} onChange={(e) => setDel((d) => ({ ...d, password: e.target.value }))} />
+              </div>
+              <label className="consent">
+                <input type="checkbox" checked={del.sure} onChange={(e) => setDel((d) => ({ ...d, sure: e.target.checked }))} />
+                <span>Tôi hiểu: tài khoản và toàn bộ tiến độ của tài khoản sẽ bị xoá vĩnh viễn.</span>
+              </label>
+              <FormMessage error={del.error} />
+              <div className="row">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDel({ open: false, password: '', sure: false, error: '', busy: false })}>Huỷ</button>
+                <button type="submit" className="btn btn--danger btn--sm" disabled={!del.sure || !del.password || del.busy}>{del.busy ? 'Đang xoá…' : 'Xoá vĩnh viễn'}</button>
+              </div>
+            </form>
           )}
         </section>
       </div>

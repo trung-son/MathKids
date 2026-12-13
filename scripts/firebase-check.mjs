@@ -18,9 +18,11 @@ import { GROUPS } from '../src/domain/cloudDocs.js';
 import { nextTime, withClock, normalizeProgress } from '../src/domain/progressModel.js';
 import { reconcileAll } from '../src/domain/progression.js';
 import * as act from '../src/domain/legacyActions.js';
+import { recordGameSession, gameSessions } from '../src/domain/games.js';
 import * as seq from '../src/domain/sequence.js';
 import { LESSON_SPECS, LESSON_ORDER } from '../src/services/lessonSpecs.js';
 import { authErrorMessage } from '../src/services/firebase/authErrors.js';
+import { deleteAccount } from '../src/services/accountDeletion.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = {};
@@ -39,6 +41,8 @@ if (!config.apiKey || !config.projectId) { console.error('Thiếu cấu hình: t
 const results = [];
 const record = (id, name, ok, detail = '') => { results.push({ id, name, ok, detail }); console.log(`${ok === null ? '–' : ok ? '✔' : '✖'} ${id} ${name}${detail ? ` — ${detail}` : ''}`); };
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+/** Giống Web Storage (có length / key(i)) – cho bước xoá tài khoản. */
+const memStorage = () => { const m = new Map(); return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), keys: () => [...m.keys()] }; };
 const rnd = () => Math.random().toString(36).slice(2, 10);
 const PASSWORD = `Mk-${rnd()}-${rnd()}`;
 const emailA = `mk-test-${rnd()}@example.com`;
@@ -132,6 +136,8 @@ try {
   devA.act((p, t) => learnAll(p, 'bai-1', t));
   devA.act((p, t) => act.recordPracticeSession(p, [{ lessonId: 'bai-1', correct: true }], { id: `ps-${rnd()}`, at: t }));
   devA.act((p, t) => act.setNickname(p, 'Bạn Thử', t));
+  devA.act((p, t) => act.setAvatar(p, 'meo', t));
+  devA.act((p, t) => recordGameSession(p, { gameId: 'duong-dua', level: 1, score: 150, stars: 3, correct: 10, total: 10, durationSec: 30, completed: true }, { id: `gm-${rnd()}`, at: t }));
   const sA = await devA.sync().catch((e) => ({ state: 'error', error: { code: code(e) } }));
   fsReady = sA.state === 'synced';
   record('FS1', 'Thiết bị A lưu tiến độ lên Firestore', fsReady, fsReady ? `đã ghi ${sA.lastResult?.pushed} tài liệu` : `${sA.state}: ${sA.error?.code} ${sA.error?.message || ''}`);
@@ -139,6 +145,7 @@ try {
     const sB = await devB.sync();
     const pB = devB.store.read();
     record('FS2', 'Thiết bị B (mới) đăng nhập → khôi phục tiến độ', sB.state === 'synced' && !!pB?.lessons?.['bai-1']?.completedAt && pB.profile.nickname === 'Bạn Thử');
+    record('FS2b', 'Ảnh đại diện + lượt chơi trò chơi (GĐ 3) lưu và khôi phục qua Firestore thật', pB?.profile?.avatar === 'meo' && gameSessions(pB).length === 1 && gameSessions(pB)[0].stars === 3);
     devB.act((p, t) => learnAll(p, 'bai-2', t));
     devA.act((p, t) => learnAll(p, 'bai-3', t));
     await devB.sync(); await devA.sync(); await devB.sync();
@@ -164,6 +171,50 @@ try {
     await devB.sync();
     const left = (await fsMod.getDocs(fsMod.collection(A1.db, 'users', userA.uid, 'lessons'))).size;
     record('FS4', 'Xoá toàn bộ tiến độ: cloud và thiết bị B đều trống, không khôi phục', left === 0 && Object.keys(devB.store.read().lessons).length === 0, `còn ${left} tài liệu bài học`);
+
+    // Xoá tài khoản (GĐ 3): chạy ĐÚNG hàm của website (src/services/accountDeletion.js) trên Firebase thật,
+    // với một tài khoản thử riêng (@example.com) – kiểm tra cả Security Rules cho phép chủ tài khoản xoá.
+    const C1 = newApp('tai-khoan-xoa');
+    const emailC = `mk-test-${rnd()}@example.com`;
+    let userC = null;
+    try { userC = (await authMod.createUserWithEmailAndPassword(C1.auth, emailC, PASSWORD)).user; created.push({ auth: C1.auth, user: userC, ctx: C1 }); } catch (e) { record('DEL1', 'Tạo tài khoản thử để xoá', false, code(e)); }
+    if (userC) {
+      const devC = await device(C1, userC.uid);
+      devC.act((p, t) => learnAll(p, 'bai-1', t));
+      devC.act((p, t) => recordGameSession(p, { gameId: 'ban-bong', level: 1, score: 80, stars: 2, correct: 8, total: 10, durationSec: 40, completed: true }, { id: `gm-${rnd()}`, at: t }));
+      await devC.sync();
+      const countDocs = async () => { let n = 0; for (const g of GROUPS) n += (await fsMod.getDocs(fsMod.collection(C1.db, 'users', userC.uid, g))).size; return n; };
+      const before = await countDocs();
+      const storage = memStorage();
+      const keyAcct = `mathkids:progress:v2:acct:${userC.uid}`;
+      for (const k of [keyAcct, `${keyAcct}:before-reset`, `mathkids:sync:${userC.uid}`, `mathkids:guest-import:${userC.uid}`]) storage.setItem(k, '{}');
+      storage.setItem('mathkids:progress:v2:guest', 'GUEST'); storage.setItem('mathkids:progress:v1', 'V1'); storage.setItem(`mathkids:progress:v2:acct:${userA.uid}`, 'A');
+      const deps = { auth: C1.auth, authMod, db: C1.db, fsMod, storage };
+      let wrong = null;
+      try { await deleteAccount({ password: 'sai-mat-khau-123', deps }); } catch (e) { wrong = e; }
+      const afterWrong = await countDocs();
+      const rootAfterWrong = (await fsMod.getDoc(fsMod.doc(C1.db, 'users', userC.uid))).exists();
+      record('DEL1', 'Xoá tài khoản – sai mật khẩu: từ chối, KHÔNG xoá gì', !!wrong?.code && before > 0 && afterWrong === before && rootAfterWrong && storage.getItem(keyAcct) === '{}', `${wrong?.code} → "${authErrorMessage(wrong)}"; tài liệu: ${before} → ${afterWrong}`);
+      let seen = null;
+      let delErr = null;
+      try {
+        await deleteAccount({
+          password: PASSWORD, deps, stopSync: () => devC.engine.stop?.(),
+          // Ngay trước khi xoá Auth (vẫn còn đăng nhập): đọc lại Firestore bằng chính tài khoản này
+          beforeDeleteUser: async () => { seen = { docs: await countDocs(), root: (await fsMod.getDoc(fsMod.doc(C1.db, 'users', userC.uid))).exists() }; },
+        });
+      } catch (e) { delErr = e; }
+      record('DEL2', 'Xoá tài khoản – đúng mật khẩu: xoá hết tài liệu Firestore của tài khoản (Rules cho phép chủ tài khoản xoá)', !delErr && seen && seen.docs === 0 && !seen.root, delErr ? code(delErr) : `${before} tài liệu → ${seen?.docs}; tài liệu gốc còn: ${seen?.root}`);
+      const left = storage.keys();
+      record('DEL3', 'Xoá bản trên máy của tài khoản; giữ tiến độ khách, v1 và tài khoản khác', left.length === 3 && storage.getItem('mathkids:progress:v2:guest') === 'GUEST' && storage.getItem('mathkids:progress:v1') === 'V1' && storage.getItem(`mathkids:progress:v2:acct:${userA.uid}`) === 'A', `còn: ${left.map((k) => k.replace(userC.uid, '<uid>').replace(userA.uid, '<uidA>')).join(', ')}`);
+      try {
+        await authMod.signInWithEmailAndPassword(newApp('kiem-tra-da-xoa').auth, emailC, PASSWORD);
+        record('DEL4', 'Tài khoản Auth đã bị xoá: không đăng nhập lại được', false, 'vẫn đăng nhập được');
+      } catch (e) {
+        record('DEL4', 'Tài khoản Auth đã bị xoá: không đăng nhập lại được', ['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(e.code), e.code);
+      }
+      if (!delErr) created.splice(created.findIndex((c) => c.user === userC), 1); // đã xoá – không dọn lại
+    }
   }
 } catch (e) {
   record('ERR', 'Lỗi không mong đợi', false, code(e));

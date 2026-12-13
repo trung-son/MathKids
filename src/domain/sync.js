@@ -14,6 +14,7 @@
  * cũng hội tụ về cùng một kết quả, không mất và không đếm trùng lượt thử.
  */
 import { SCHEMA_VERSION, SECTION_KEYS, createEmptyProgress, normalizeProgress, practiceTotals, sameOwner } from './progressModel.js';
+import { gameSessions } from './games.js';
 import { mergeProgress } from './merge.js';
 import { mergeAndReconcile } from './progression.js';
 
@@ -164,6 +165,7 @@ export function guestSummary(raw, order = null) {
     practiceSessions: pr.sessions,
     practiceAnswered: pr.answered,
     tests: p.tests.length,
+    games: gameSessions(p).length,
     hasNickname: p.profile.nickname.trim() !== '',
     hasOrphans: p.orphans != null,
   };

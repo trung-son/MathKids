@@ -19,15 +19,17 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [agree, setAgree] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (auth.status === 'signed-in') return <Navigate to={next} replace state={{ justRegistered: true }} />;
+  // Đăng ký xong → trang Chào mừng (chọn ảnh đại diện) trừ khi đang được dẫn tới một trang cụ thể
+  if (auth.status === 'signed-in') return <Navigate to={location.state?.from ? next : '/chao-mung'} replace state={{ justRegistered: true }} />;
 
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    const v = validateEmail(email) || validateNewPassword(password, confirm);
+    const v = validateEmail(email) || validateNewPassword(password, confirm) || (agree ? null : 'Em nhờ bố mẹ (hoặc thầy cô) đọc và đánh dấu đồng ý với Điều khoản & Quyền riêng tư nhé.');
     if (v) { setError(v); return; }
     setBusy(true);
     setError('');
@@ -53,7 +55,7 @@ export default function RegisterPage() {
       {!auth.configured ? <NotConfigured /> : (
         <form className="card stack" onSubmit={submit} noValidate aria-busy={busy}>
           <div className="field">
-            <label htmlFor="reg-nickname">Biệt danh <span className="muted">(không bắt buộc)</span></label>
+            <label htmlFor="reg-nickname">Tên hiển thị / biệt danh <span className="muted">(không bắt buộc)</span></label>
             <input id="reg-nickname" className="input" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} autoComplete="nickname" placeholder="Ví dụ: Bạn Gấu" aria-describedby="reg-nickname-hint" />
             <span id="reg-nickname-hint" className="small muted">Không cần tên thật – một biệt danh vui là đủ.</span>
           </div>
@@ -63,8 +65,13 @@ export default function RegisterPage() {
           </div>
           <PasswordField id="reg-password" label="Mật khẩu" value={password} onChange={setPassword} autoComplete="new-password" hint="Ít nhất 6 ký tự. Không dùng lại mật khẩu của tài khoản khác." />
           <PasswordField id="reg-confirm" label="Nhập lại mật khẩu" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+          <label className="consent">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required aria-describedby="consent-hint" />
+            <span>Bố mẹ (hoặc thầy cô) đã đọc và đồng ý với <Link to="/dieu-khoan" target="_blank" rel="noopener">Điều khoản &amp; Quyền riêng tư</Link> của MathKids.</span>
+          </label>
+          <span id="consent-hint" className="sr-only">Bắt buộc để tạo tài khoản</span>
           <FormMessage error={error} />
-          <button type="submit" className="btn btn--accent btn--lg btn--block" disabled={busy}>{busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>
+          <button type="submit" className="btn btn--brand btn--lg btn--block" disabled={busy}>{busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>
           <p className="small muted" style={{ margin: 0 }}>
             🔒 MathKids chỉ lưu email (để đăng nhập) và tiến độ học. Không hỏi tên thật, ngày sinh, số điện thoại, địa chỉ,
             trường học hay ảnh.

@@ -17,7 +17,7 @@ import { readAuthHint, writeAuthHint, AUTH_HINT_KEY } from '../services/accountS
  */
 const AuthContext = createContext(null);
 
-const pickUser = (u) => (u ? { uid: u.uid, email: u.email || '', emailVerified: !!u.emailVerified } : null);
+const pickUser = (u) => (u ? { uid: u.uid, email: u.email || '', emailVerified: !!u.emailVerified, createdAt: u.metadata?.creationTime ? Date.parse(u.metadata.creationTime) : null } : null);
 
 export function AuthProvider({ children }) {
   const [state, setState] = useState(() => {

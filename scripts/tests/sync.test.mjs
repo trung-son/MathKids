@@ -306,7 +306,7 @@ test('SY15. guestSummary của dữ liệu khách chuyển từ v1 (sampleV1) kh
   const empty = guestSummary(null);
   assert.deepEqual(
     { ...empty },
-    { meaningful: false, completedLessons: 0, inProgressLessons: 0, answeredQuestions: 0, attempts: 0, practiceSessions: 0, practiceAnswered: 0, tests: 0, hasNickname: false, hasOrphans: false },
+    { meaningful: false, completedLessons: 0, inProgressLessons: 0, answeredQuestions: 0, attempts: 0, practiceSessions: 0, practiceAnswered: 0, tests: 0, games: 0, hasNickname: false, hasOrphans: false }, // games: GĐ 3 (số lượt chơi trò chơi)
   );
 });
 

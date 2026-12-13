@@ -4,6 +4,7 @@ import { toLegacyView, createEmptyProgress, nextTime, withClock } from '../domai
 import { mergeProgress, mergeGuestIntoAccount } from '../domain/merge.js';
 import { stableStringify } from '../domain/sync.js';
 import * as act from '../domain/legacyActions.js';
+import { recordGameSession } from '../domain/games.js';
 import * as seq from '../domain/sequence.js';
 import { reconcileAll, lessonStatus as statusOf, lessonCursor, resumeLessonId } from '../domain/progression.js';
 import { lessonSectionView } from '../domain/sectionProgress.js';
@@ -81,21 +82,23 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
     return () => { alive = false; };
   }, [box.phase, box.pending]);
 
-  const update = useCallback((fn) => {
+  // origin: nguồn của lần đổi gần nhất – 'local' (thao tác của người dùng trên máy này) hay 'system' (đối chiếu sau khi tải,
+  // gộp dữ liệu từ cloud / tab khác). Thông báo thành tích chỉ dựa vào 'local' → không bật lại khi tải trang hay đồng bộ.
+  const update = useCallback((fn, origin = 'system') => {
     setBox((b) => {
       if (b.phase !== 'ready') return b;
       const next = fn(b.progress);
-      return next === b.progress ? b : { ...b, progress: next };
+      return next === b.progress ? b : { ...b, progress: next, origin };
     });
   }, []);
 
   /** Cập nhật với thời điểm logic t (lấy đồng hồ máy NGOÀI hàm cập nhật; t tính từ state → StrictMode gọi 2 lần vẫn y hệt). */
-  const updateAt = useCallback((fn) => {
+  const updateAt = useCallback((fn, origin = 'local') => {
     const now = Date.now();
     update((p) => {
       const t = nextTime(p, now);
       return withClock(p, fn(p, t), t);
-    });
+    }, origin);
   }, [update]);
 
   // Lưu mỗi khi thay đổi (bỏ qua bản vừa đọc). Chế độ chỉ đọc (sao lưu v1 thất bại) → không lưu.
@@ -110,7 +113,7 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
     // Tab khác vừa ghi: bản đã lưu = bản gộp → hiển thị bản gộp (không mất thao tác của tab nào)
     if (r.progress && r.progress !== box.progress) {
       const now = Date.now();
-      setBox((b) => (b.progress === box.progress ? { ...b, progress: absorb(b.progress, r.progress, now) } : b));
+      setBox((b) => (b.progress === box.progress ? { ...b, progress: absorb(b.progress, r.progress, now), origin: 'system' } : b));
     }
   }, [box.phase, box.progress, box.readOnly, adapter, session]);
 
@@ -130,7 +133,7 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
       const incoming = adapter.read ? adapter.read() : adapter.load()?.progress;
       if (!incoming || isThenable(incoming)) return;
       const now = Date.now();
-      setBox((b) => (b.phase !== 'ready' ? b : { ...b, progress: absorb(b.progress, incoming, now), loadError: null }));
+      setBox((b) => (b.phase !== 'ready' ? b : { ...b, progress: absorb(b.progress, incoming, now), loadError: null, origin: 'system' }));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -141,7 +144,7 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
     if (!session?.subscribeData) return undefined;
     return session.subscribeData((incoming) => {
       const now = Date.now();
-      setBox((b) => (b.phase !== 'ready' ? b : { ...b, progress: absorb(b.progress, incoming, now) }));
+      setBox((b) => (b.phase !== 'ready' ? b : { ...b, progress: absorb(b.progress, incoming, now), origin: 'system' }));
     });
   }, [session]);
 
@@ -208,7 +211,7 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
         });
       },
       saveTestResult(result) {
-        update((p) => act.saveTestResult(p, result));
+        update((p) => act.saveTestResult(p, result), 'local');
       },
       setProfileName(name) {
         updateAt((p, t) => act.setNickname(p, name, t));
@@ -216,13 +219,23 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
       setSetting(key, value) {
         updateAt((p, t) => act.setSetting(p, key, value, t));
       },
+      /** Ảnh đại diện minh hoạ (mã trong src/data/avatars.js). */
+      setAvatar(avatar) {
+        updateAt((p, t) => act.setAvatar(p, avatar, t));
+      },
+      /** Lưu một lượt chơi trò chơi (GĐ 3): bản ghi practiceSessions kind 'game', ID ngẫu nhiên → không trùng khi đồng bộ. */
+      recordGame(result) {
+        const id = `gm-${adapter.newId()}`;
+        updateAt((p, t) => recordGameSession(p, result, { id, at: t }));
+      },
       /** "Xoá toàn bộ tiến độ": tăng thế hệ (đánh dấu xoá) – bản cũ ở tab/thiết bị/cloud khác không quay lại. */
       resetAll() {
         updateAt((p, t) => act.resetProgress(p, t));
       },
       /** Nhập tiến độ khách vào tài khoản đang đăng nhập (CHỈ gọi sau khi người dùng đồng ý). */
       importGuestProgress(guestProgress) {
-        updateAt((p, t) => settle(mergeGuestIntoAccount(p, guestProgress, { confirmed: true }).progress, t));
+        // 'system': nhập cả lô tiến độ cũ → không bật hàng loạt thông báo thành tích
+        updateAt((p, t) => settle(mergeGuestIntoAccount(p, guestProgress, { confirmed: true }).progress, t), 'system');
       },
       /** ID ngẫu nhiên (duy nhất trên mọi thiết bị) – vd. cho bài kiểm tra. */
       newId: () => adapter.newId(),
@@ -247,8 +260,8 @@ export function ProgressProvider({ adapter: adapterProp, session = null, childre
   }, [progress]);
 
   const value = useMemo(
-    () => ({ state, progress, ...derived, ...actions, loadError: box.loadError, saveFailed, loadStatus: box.status, owner: progress.owner }),
-    [state, progress, derived, actions, box.loadError, box.status, saveFailed],
+    () => ({ state, progress, ...derived, ...actions, loadError: box.loadError, saveFailed, loadStatus: box.status, owner: progress.owner, changeOrigin: box.origin || 'system' }),
+    [state, progress, derived, actions, box.loadError, box.status, saveFailed, box.origin],
   );
 
   if (box.phase !== 'ready') {

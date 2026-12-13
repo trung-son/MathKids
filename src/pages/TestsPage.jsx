@@ -13,12 +13,15 @@ function KindCard({ kind }) {
   const navigate = useNavigate();
   const [lessonId, setLessonId] = useState('');
   const [topicId, setTopicId] = useState('');
+  const [count, setCount] = useState(kind.count);
+  const minutes = Math.max(5, Math.round((kind.minutes * count) / kind.count));
   const needsChoice = kind.needs === 'lesson' ? !lessonId : kind.needs === 'topic' ? !topicId : false;
 
   const start = () => {
     const q = new URLSearchParams({ loai: kind.id });
     if (kind.needs === 'lesson') q.set('bai', lessonId);
     if (kind.needs === 'topic') q.set('chuDe', topicId);
+    if (count !== kind.count) q.set('so', String(count));
     navigate(`/kiem-tra/lam-bai?${q}`);
   };
 
@@ -28,7 +31,7 @@ function KindCard({ kind }) {
         <span className="emoji-tile" aria-hidden="true">{kind.icon}</span>
         <div>
           <h3 style={{ margin: 0 }}>{kind.label}</h3>
-          <div className="small muted">{kind.count} câu · {kind.minutes} phút</div>
+          <div className="small muted">{count} câu · {minutes} phút</div>
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>{kind.desc}</p>
@@ -46,6 +49,11 @@ function KindCard({ kind }) {
           {TOPICS.map((t) => <option key={t.id} value={t.id}>Chủ đề {t.number}. {t.title}</option>)}
         </select>
       )}
+      <div className="chips" role="group" aria-label={`Số câu của ${kind.label}`}>
+        {[...new Set([10, 15, 20, kind.count])].sort((a, b) => a - b).map((n) => (
+          <button key={n} type="button" className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>{n} câu</button>
+        ))}
+      </div>
       <button type="button" className="btn btn--block" onClick={start} disabled={needsChoice}>
         {needsChoice ? (kind.needs === 'lesson' ? 'Chọn bài để bắt đầu' : 'Chọn chủ đề để bắt đầu') : 'Bắt đầu'}
       </button>

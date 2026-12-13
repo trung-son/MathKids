@@ -7,11 +7,15 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import { SampleNotice } from '../components/ui/DataBadge.jsx';
 import { EmptyState } from '../components/ui/StateView.jsx';
 import { useEnterKey } from '../hooks/useEnterKey.js';
+import { useProgress } from '../context/ProgressContext.jsx';
+import { wrongTestQuestions } from '../services/review.js';
 
 const COUNTS = [5, 10, 15];
 
 export default function ExercisesPage() {
   const navigate = useNavigate();
+  const { state } = useProgress();
+  const wrongCount = useMemo(() => wrongTestQuestions(state.tests, 20).length, [state.tests]);
   const [params, setParams] = useSearchParams();
   const lessonId = getLesson(params.get('bai'))?.id || '';
   const topicId = params.get('chuDe') || getLesson(lessonId)?.topicId || '';
@@ -66,6 +70,24 @@ export default function ExercisesPage() {
         Câu hỏi trong khu Bài tập là <strong>dữ liệu mẫu được sinh tự động</strong> theo tên bài học trong SGK,
         chưa phải bài tập chính thức trong sách và chưa được giáo viên kiểm duyệt.
       </SampleNotice>
+
+      <section className="quick-modes stagger" aria-label="Luyện tập nhanh">
+        <Link to="/bai-tap/luyen-tap?so=10" className="card card--hover card-link quick-mode" data-color="orange">
+          <span className="quick-mode__icon" aria-hidden="true">🎲</span>
+          <strong>Luyện ngẫu nhiên</strong>
+          <small>10 câu trộn từ mọi chủ đề</small>
+        </Link>
+        <Link to={`/bai-tap/luyen-tap?onSai=1&so=${Math.max(1, wrongCount)}`} className="card card--hover card-link quick-mode" data-color="pink">
+          <span className="quick-mode__icon" aria-hidden="true">🔁</span>
+          <strong>Ôn câu sai</strong>
+          <small>{wrongCount ? `${wrongCount} câu em đã làm sai trong bài kiểm tra` : 'Chưa có câu sai nào – tuyệt!'}</small>
+        </Link>
+        <Link to="/tro-choi" className="card card--hover card-link quick-mode" data-color="purple">
+          <span className="quick-mode__icon" aria-hidden="true">🎮</span>
+          <strong>Luyện qua trò chơi</strong>
+          <small>8 trò chơi Toán có màn và sao</small>
+        </Link>
+      </section>
 
       <section className="card practice-builder" aria-labelledby="h-builder">
         <h2 id="h-builder">Tạo lượt luyện tập</h2>

@@ -18,10 +18,13 @@ export function AccountChip() {
   if (kind !== 'account') {
     if (!auth.configured) return null;
     return (
-      <Link to="/dang-nhap" className="account-chip account-chip--guest" title="Đăng nhập để lưu tiến độ lên tài khoản">
-        <span aria-hidden="true">🔑</span>
-        <span className="account-chip__text">Đăng nhập</span>
-      </Link>
+      <>
+        <Link to="/dang-nhap" className="account-chip account-chip--guest" title="Đăng nhập để lưu tiến độ lên tài khoản">
+          <span aria-hidden="true">🔑</span>
+          <span className="account-chip__text">Đăng nhập</span>
+        </Link>
+        <Link to="/dang-ky" className="btn btn--brand btn--sm account-register" title="Tạo tài khoản miễn phí">✨ Đăng ký</Link>
+      </>
     );
   }
   const t = syncStatusText(status);

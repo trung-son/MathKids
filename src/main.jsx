@@ -8,6 +8,9 @@ import './styles/pages.css';
 import './styles/exercises.css';
 import './styles/lesson.css';
 import './styles/account.css';
+import './styles/theme.css';
+import './styles/games.css';
+import './styles/rewards.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

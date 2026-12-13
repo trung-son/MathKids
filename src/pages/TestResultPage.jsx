@@ -6,6 +6,8 @@ import { formatDate, formatDuration } from '../utils/text.js';
 import Mascot from '../components/illustrations/Mascot.jsx';
 import { EmptyState } from '../components/ui/StateView.jsx';
 import { SampleBadge } from '../components/ui/DataBadge.jsx';
+import { explainQuestion } from '../services/explanations.js';
+import { getLesson } from '../data/curriculum.js';
 
 function verdict(score) {
   if (score >= 9) return 'Xuất sắc! Em thật giỏi! 🏆';
@@ -21,16 +23,22 @@ export default function TestResultPage() {
 
   if (!r) {
     return (
-      <EmptyState
-        icon="🗒️"
-        title="Không tìm thấy kết quả"
-        text="Kết quả này không còn được lưu trên trình duyệt (có thể đã bị xoá)."
-        action={<Link to="/kiem-tra" className="btn">Về trang Kiểm tra</Link>}
-      />
+      <>
+        <h1 className="sr-only">Kết quả kiểm tra</h1>
+        <EmptyState
+          icon="🗒️"
+          title="Không tìm thấy kết quả"
+          text="Kết quả này không còn được lưu trên trình duyệt (có thể đã bị xoá)."
+          action={<Link to="/kiem-tra" className="btn">Về trang Kiểm tra</Link>}
+        />
+      </>
     );
   }
 
   const wrongLessons = [...new Set(r.details.filter((d) => !d.correct).map((d) => d.q.lessonId))];
+  const wrongCount = r.details.filter((d) => !d.correct).length;
+  const accuracy = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+  const suggest = wrongLessons.map((id) => getLesson(id)).filter(Boolean).slice(0, 4);
 
   return (
     <div className="result page-enter">
@@ -44,6 +52,8 @@ export default function TestResultPage() {
           <h2 style={{ margin: '4px 0 12px' }}>{verdict(r.score)}</h2>
           <ul className="test-intro__facts" style={{ justifyContent: 'flex-start' }}>
             <li>✓ Đúng <strong>{r.correct}/{r.total}</strong></li>
+            <li>✗ Sai <strong>{wrongCount}</strong></li>
+            <li>🎯 Tỉ lệ đúng <strong>{accuracy}%</strong></li>
             <li>⏱️ <strong>{formatDuration(r.durationSec)}</strong> / {formatDuration(r.timeLimitSec)}</li>
             <li>📅 {formatDate(r.finishedAt)}</li>
           </ul>
@@ -57,6 +67,25 @@ export default function TestResultPage() {
           </div>
         </div>
       </div>
+
+      {suggest.length > 0 && (
+        <section className="card" style={{ marginTop: 20 }} aria-labelledby="h-suggest">
+          <h2 id="h-suggest">Gợi ý ôn tập</h2>
+          <p className="small muted">Em làm sai {wrongCount} câu thuộc các bài dưới đây. Ôn lại kiến thức rồi luyện thêm nhé!</p>
+          <ul className="lesson-list">
+            {suggest.map((l) => (
+              <li key={l.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
+                <span>📘 Bài {l.number}. {l.title}</span>
+                <span className="row">
+                  <Link to={`/kien-thuc/${l.id}`} className="btn btn--ghost btn--sm">Xem bài học</Link>
+                  <Link to={`/bai-tap/luyen-tap?bai=${l.id}`} className="btn btn--sm">Luyện 10 câu</Link>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link to={`/bai-tap/luyen-tap?onSai=1&so=${Math.max(1, wrongCount)}`} className="btn btn--brand btn--sm" style={{ marginTop: 8 }}>🔁 Làm lại các câu sai</Link>
+        </section>
+      )}
 
       <h2 style={{ marginTop: 24 }}>Chi tiết bài làm</h2>
       <ol className="review-list">
@@ -72,6 +101,7 @@ export default function TestResultPage() {
               </div>
               <div className="small">Em trả lời: <strong>{responseText(q, response)}</strong></div>
               {!correct && <div className="small">Đáp án đúng: <strong>{answerText(q)}</strong></div>}
+              {!correct && explainQuestion(q) && <div className="small explain">💡 <span className="explain__label">Cách làm:</span> {explainQuestion(q)}</div>}
             </div>
           </li>
         ))}

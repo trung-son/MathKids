@@ -6,6 +6,13 @@ Hướng dẫn cho các phiên Claude Code làm việc với repository này. Tr
 - **MathKids**: website học Toán cho học sinh **lớp 2**, bám sát SGK **Toán 2 – Kết nối tri thức với cuộc sống** (CT GDPT 2018).
 - Giao diện và nội dung hoàn toàn bằng tiếng Việt.
 - Mục tiêu: môi trường học Toán trực quan, thân thiện, dễ dùng cho trẻ.
+- GĐ 3 (13/12/2026) đã thêm:
+  - 8 trò chơi chơi được;
+  - thành tích (XP, cấp độ, huy hiệu, chuỗi ngày, nhiệm vụ);
+  - design system v2 có hoạt ảnh;
+  - ảnh đại diện minh hoạ, trang chào mừng, điều khoản, xoá tài khoản;
+  - giải thích đáp án, ôn câu sai.
+  - Báo cáo: `MATHKIDS_FINAL_REPORT.md`; tiến độ việc: `MATHKIDS_WORK_CHECKLIST.md`.
 - Khách (chưa đăng nhập): tiến độ lưu trong LocalStorage như trước.
 - Có tài khoản (Firebase Authentication, email + mật khẩu). Tiến độ của tài khoản lưu trên máy trước, rồi đồng bộ với Cloud Firestore (dự án Firebase `mathkids-190ad`). Chi tiết trong `FIREBASE_COMPLETE_REPORT.md`.
 
@@ -34,10 +41,11 @@ Phiên bản lấy từ `package.json` và `node_modules`:
 npm run dev                          # http://localhost:5173 (base '/')
 npm run build                        # build vào dist/ (base '/MathKids/'), tạo thêm 404.html
 npm run validate:lessons             # kiểm tra 75 bài / 825 câu (phải báo "Không có lỗi")
-node --test scripts/tests/*.test.mjs # 155 test, không cần mạng (không có script "npm test"):
+node --test scripts/tests/*.test.mjs # 172 test, không cần mạng (không có script "npm test"): trước GĐ 3 có 155, GĐ 3 thêm
+                                     #   trò chơi 8, thành tích 6, giải thích/ôn câu sai 3;
                                      #   tiến độ + storage 96, đồng bộ hàm thuần 18, nền tảng tài khoản 8,
                                      #   đồng bộ nhiều thiết bị trên Firestore giả lập 15, thông báo lỗi 3, sinh câu hỏi 6, tải PDF 9
-npm run check:firebase               # kiểm tra trên Firebase THẬT (Auth + Firestore + Rules); tài khoản thử @example.com, tự xoá
+npm run check:firebase               # kiểm tra trên Firebase THẬT (Auth + Firestore + Rules + xoá tài khoản); tài khoản thử @example.com, tự xoá
 ```
 Khi chạy validator, ngoại lệ duy nhất đã được duyệt là `[bai-14] “9 + 5 bằng 13”`. Đây là câu "Đúng hay sai?" cố ý sai.
 
@@ -53,7 +61,8 @@ src/
   App.jsx            Routes: /, /kien-thuc, /kien-thuc/:lessonId, /bai-tap, /bai-tap/luyen-tap, /kiem-tra,
                      /kiem-tra/lam-bai, /kiem-tra/ket-qua/:resultId, /tro-choi, /tro-choi/:gameId,
                      /sgk, /sgk/:lessonId, /ho-so, /cai-dat,
-                     /dang-nhap, /dang-ky, /quen-mat-khau, /tai-khoan (cần đăng nhập)
+                     /dang-nhap, /dang-ky, /quen-mat-khau, /dieu-khoan, /thanh-tich,
+                     /tai-khoan, /chao-mung (cần đăng nhập). Trang ít dùng được lazy-load (Suspense + PageSkeleton)
   data/
     curriculum.js    CHÍNH THỨC: 14 chủ đề, 75 bài, số trang SGK (theo mục lục)
     sgk.js           CHÍNH THỨC: file PDF, pageOffset (trang PDF = trang in + 1), sgkLessonPath()
@@ -71,6 +80,8 @@ src/
     merge.js           gộp tiến độ (thế hệ xoá, chủ dữ liệu, giữ 30 bài KT); mergeGuestIntoAccount (cần { confirmed: true })
     sync.js            planSync, hasMeaningfulData, guestSummary, stableStringify
     cloudDocs.js       tiến độ v2 ↔ tài liệu Firestore (mỗi nhóm/bài/lượt một tài liệu), mã băm
+    games.js           lượt chơi = practiceSessions kind 'game'; gameStats (mở màn theo sao), starsFor
+    rewards.js         XP, cấp độ, 24 huy hiệu, chuỗi ngày, nhiệm vụ ngày/tuần – TÍNH LẠI từ hoạt động, không lưu bộ đếm
   services/
     storage.js       LocalAdapter (khách): đọc/chuyển đổi/lưu tiến độ; lưu = đọc → gộp → ghi
     accountStore.js  bộ nhớ trên máy của từng tài khoản, thông tin đồng bộ, gợi ý đăng nhập
@@ -79,18 +90,25 @@ src/
     firebase/        config.js (biến môi trường), client.js (khởi tạo một lần, tải theo nhu cầu), firestoreRemote.js, authErrors.js
     lessonSpecs.js   LESSON_SPECS / LESSON_ORDER lấy từ nội dung đã xác minh
     exerciseGenerator.js (sinh + chấm câu hỏi), pdfService.js (tải PDF, có cache)
+    explanations.js  giải thích đáp án câu tự sinh; review.js: câu sai trong bài kiểm tra
+    accountDeletion.js xoá tài khoản (xác nhận mật khẩu → dừng đồng bộ → xoá Firestore → xoá bản trên máy → xoá Auth)
+  games/             catalog.js (8 trò, lazy), logic/ (sinh câu hỏi + luật, có test), GameShell.jsx, kit.jsx, sound.js,
+                     race/ kingdom/ market/ clock/ shapes/ detective/ bubbles/ obstacle/
   context/
     ProgressContext.jsx  nối domain + adapter vào React (state dạng v1 qua toLegacyView); tải có thể bất đồng bộ
     AuthContext.jsx      Firebase Auth: đăng ký / đăng nhập / đăng xuất / quên mật khẩu / xác minh email
     SessionContext.jsx   chọn phiên khách hoặc tài khoản; đổi phiên thì tạo lại ProgressProvider (key); useSync()
     ThemeContext.jsx     sáng/tối, khóa mathkids:theme
+    ToastContext.jsx     thông báo nổi + pháo giấy (useToast().notify / celebrate); hiện tối đa 3 (≤ 760px: 2), còn lại xếp hàng
   components/
     lesson/          QuizItem (Kiểm tra / Làm lại / Enter), DiscoveryStepper, ExampleCard, LessonFigure
     sgk/             PdfPageViewer, SgkReader (trình đọc dùng chung), SgkModal (cửa sổ nổi)
-    account/         AuthShell, AccountWidgets (nút trạng thái đồng bộ, RequireAuth, hộp thoại nhập tiến độ khách)
+    account/         AuthShell, AccountWidgets (nút trạng thái đồng bộ, RequireAuth, hộp thoại nhập tiến độ khách), AvatarPicker
+    rewards/         RewardWidgets (LevelCard, StreakCard, QuestList, BadgeGrid, RewardsWatcher – thông báo khi nhận thưởng)
     curriculum/, exercises/, games/, layout/, ui/, illustrations/
   pages/             mỗi trang một file (LessonPage = học từng phần; SgkViewerPage = SGK độc lập)
-  styles/            tokens, global, components, layout, pages, lesson, exercises, account
+  styles/            tokens, global, components, layout, pages, lesson, exercises, account,
+                     theme (design system v2 + hoạt ảnh), games, rewards
 vite.config.js       base '/MathKids/' khi build, '/' khi dev; plugin chép index.html → 404.html
 .github/workflows/deploy.yml   GitHub Pages (truyền biến VITE_FIREBASE_* từ repository Variables)
 firestore.rules      Firestore Security Rules (dán vào Firebase Console)
@@ -127,6 +145,7 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
 | `mathkids:guest-import:<uid>` | Quyết định về tiến độ khách của tài khoản (đã nhập / để riêng) |
 | `mathkids:theme` | Giao diện sáng/tối. Giữ nguyên, không đụng tới |
 | `mathkids:sgk-zoom` | Mức zoom PDF SGK. Giữ nguyên, không đụng tới |
+| `mathkids:sound` | Bật/tắt âm thanh trò chơi (`on` / `off`, mặc định tắt) – chỉ trên máy |
 
 **Trường bổ sung của v2 (GĐ 2):**
 - `owner`: chủ dữ liệu. Hai chủ khác nhau thì không gộp.
@@ -135,6 +154,11 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
 - `clock`: đồng hồ logic. Mọi thao tác dùng `nextTime`, nên bản sửa sau luôn thắng dù đồng hồ máy sai.
 - Trường lạ được giữ khi chuẩn hoá.
 - Bài kiểm tra: giữ 30 bài mới nhất, cả khi lưu lẫn khi gộp.
+- GĐ 3 – Trò chơi: mỗi lượt là một bản ghi `practiceSessions` với `kind: 'game'`, gồm { id: 'gm-…', gameId, level, score, stars, correct, total, durationSec, completed }.
+  - Hợp theo ID; đồng bộ qua `practice/{id}` nên không phải đổi rules.
+  - `practiceTotals` bỏ qua loại này.
+- GĐ 3 – Hồ sơ: `profile.avatar` (mã ảnh minh hoạ trong `data/avatars.js`, chỉ có khi đã chọn). `setNickname` giữ nguyên avatar.
+- XP / huy hiệu / chuỗi ngày / nhiệm vụ **không được lưu**: luôn tính lại bằng `computeRewards(progress)`. Không thêm bộ đếm điểm, vì sẽ cộng trùng khi đồng bộ.
 
 **Chuyển đổi dữ liệu:** lần đầu mở trang, `storage.js` đọc v1, sao lưu, chuyển sang v2 rồi ghi v2. Đã có v2 hợp lệ thì không chuyển đổi lại. Nếu sao lưu thất bại thì chuyển sang chế độ chỉ đọc và không ghi gì.
 
@@ -196,7 +220,16 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
 - **Luyện tập** (`/bai-tap/luyen-tap`): câu tự sinh, gắn nhãn 🧪.
 - **Kiểm tra:** có làm bài và xem kết quả.
 - **Hồ sơ, Cài đặt:** cỡ chữ lớn, giảm chuyển động, đặt lại tiến độ (tăng `gen`, không chạm v1; ở tài khoản thì xoá trên mọi máy và trên cloud).
-- **Trò chơi:** mới có danh sách, mọi trò ở trạng thái `planned`, **chưa phát triển**.
+- **Trò chơi (GĐ 3):**
+  - 8 trò, mỗi trò 3–5 màn, mở màn sau khi màn trước đạt ≥ 1 sao.
+  - Khung chung `GameShell`: giới thiệu, cách chơi, luật, đếm ngược, tạm dừng (Esc, tự dừng khi ẩn tab), âm thanh tuỳ chọn, màn kết quả.
+  - Bộ sinh câu hỏi ở `games/logic/games.js` có test; tiền chỉ dùng tờ 100/200/500/1 000 đồng; đồng hồ: giờ đúng, 15, 30 phút.
+- **Thành tích (GĐ 3):**
+  - Trang `/thanh-tich` có cấp độ, chuỗi ngày, nhiệm vụ, huy hiệu, cúp trò chơi, lịch sử.
+  - `RewardsWatcher` chỉ thông báo khi có thay đổi TRONG phiên và do thao tác trên chính máy này (`changeOrigin === 'local'` của `ProgressContext`). Không thông báo lại khi: tải trang, đồng bộ kéo dữ liệu từ máy khác, tab khác lưu, hoặc nhập tiến độ khách.
+- **Giao diện v2 (GĐ 3):** cam = nhận diện (`--brand*`); xanh dương = học tập; tím = khám phá (`--explore*`); vàng = thành tích (`--reward*`). Chữ trên nền màu dùng các token `*-ink` / `--on-brand` (đã tính ≥ 4.5:1).
+  - Hoạt ảnh: `.route-enter` (chuyển trang), `.stagger`, `.lift`, toast, confetti, skeleton. Mọi hoạt ảnh tắt khi `reduce-motion` / `prefers-reduced-motion`.
+- **Luyện tập / Kiểm tra (GĐ 3):** giải thích đáp án, ôn câu sai (`?onSai=1`), làm lại đúng lượt; kiểm tra chọn số câu (`?so=`), kết quả có gợi ý bài cần ôn.
 - **Tài khoản + đồng bộ (GĐ 2):**
   - Đăng ký chỉ hỏi email, mật khẩu và biệt danh tuỳ chọn; không hỏi thông tin cá nhân khác.
   - Có đăng nhập, đăng xuất, quên mật khẩu, xác minh email. Phiên đăng nhập được giữ khi tải lại trang.
