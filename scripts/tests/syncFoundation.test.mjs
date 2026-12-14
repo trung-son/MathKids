@@ -1,5 +1,5 @@
 // Kiểm thử NỀN TẢNG DỮ LIỆU cho tài khoản + đồng bộ (GĐ 2) – hàm thuần, không Firebase. Chạy: node --test scripts/tests/
-// Mỗi nhóm ứng với một lỗi trong STAGE_2_DATA_AUDIT.md (R1–R7).
+// Mỗi nhóm ứng với một lỗi dữ liệu đã phát hiện khi rà soát GĐ 2 (R1–R7).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeProgress, mergeGuestIntoAccount } from '../../src/domain/merge.js';

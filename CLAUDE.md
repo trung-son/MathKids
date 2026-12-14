@@ -12,13 +12,12 @@ Hướng dẫn cho các phiên Claude Code làm việc với repository này. Tr
   - design system v2 có hoạt ảnh;
   - ảnh đại diện minh hoạ, trang chào mừng, điều khoản, xoá tài khoản;
   - giải thích đáp án, ôn câu sai.
-  - Báo cáo: `MATHKIDS_FINAL_REPORT.md`; tiến độ việc: `MATHKIDS_WORK_CHECKLIST.md`.
 - GĐ 4 (13/12/2026) đã thêm **Trợ lý AI** (`/tro-ly-ai`): gia sư Toán lớp 2 qua Cloudflare Worker + Workers AI, gói Free, ngân sách 0 đồng (mục 11).
-  - Báo cáo: `MATHKIDS_AI_REPORT.md`; triển khai Worker: `worker/README.md`.
+  - Triển khai và cấu hình Worker: `worker/README.md`.
   - Chỉ bật khi có `VITE_AI_API_URL` (và cấu hình Firebase); thiếu thì website chạy y như cũ, không có nút AI nào.
-  - Trạng thái 13/12/2026: code và test xong; Worker **chưa deploy** (chờ chủ dự án làm theo `worker/README.md` mục 3).
+  - **Đang chạy trên website production từ 14/12/2026** (trạng thái thực tế: mục 8).
 - Khách (chưa đăng nhập): tiến độ lưu trong LocalStorage như trước.
-- Có tài khoản (Firebase Authentication, email + mật khẩu). Tiến độ của tài khoản lưu trên máy trước, rồi đồng bộ với Cloud Firestore (dự án Firebase `mathkids-190ad`). Chi tiết trong `FIREBASE_COMPLETE_REPORT.md`.
+- Có tài khoản (Firebase Authentication, email + mật khẩu). Tiến độ của tài khoản lưu trên máy trước, rồi đồng bộ với Cloud Firestore (dự án Firebase `mathkids-190ad`). Kiến trúc đồng bộ: mục 10.
 
 ## 2. Công nghệ
 Phiên bản lấy từ `package.json` và `node_modules`:
@@ -136,10 +135,10 @@ worker/              Cloudflare Worker của Trợ lý AI (KHÔNG nằm trong b�
   build.mjs          gộp src/ → dashboard/worker.js (tệp dán vào Cloudflare Dashboard)
   README.md          hướng dẫn triển khai trên Dashboard, bảo mật, API
 vite.config.js       base '/MathKids/' khi build, '/' khi dev; plugin chép index.html → 404.html
-.github/workflows/deploy.yml   GitHub Pages (truyền biến VITE_FIREBASE_* từ repository Variables)
+.github/workflows/deploy.yml   GitHub Pages (truyền VITE_FIREBASE_* và VITE_AI_API_URL từ repository Variables)
 firestore.rules      Firestore Security Rules (dán vào Firebase Console)
 ```
-`README.md` còn ghi `lessonContent.js` "đang để trống" và nút "Đánh dấu đã học". Cả hai đều **đã lỗi thời**. Hãy tin vào code.
+Tài liệu trong repo chỉ còn `README.md` (giới thiệu, cách chạy), `CLAUDE.md` (tệp này) và `worker/README.md` (triển khai Worker). Các báo cáo giai đoạn cũ đã được xoá ngày 14/12/2026; khi tài liệu và code khác nhau, hãy tin vào code.
 
 ## 5. Nội dung học tập
 - **14 chủ đề, 75 bài, 825 câu hỏi.** Cả 75 bài đều có nội dung đã xác minh.
@@ -264,7 +263,7 @@ Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào v
   - Thanh trên có nút "Đăng nhập" (khách) hoặc trạng thái đồng bộ (tài khoản).
   - Đăng nhập trên máy có tiến độ khách thì hộp thoại hỏi có nhập vào tài khoản không. Không tự nhập; tiêu điểm ở tiêu đề, nên Enter không tự chọn.
   - Đăng xuất sẽ đồng bộ trước; còn thay đổi chưa lên cloud thì cảnh báo.
-  - Bộ máy đồng bộ, `firestore.rules` và cách xử lý xung đột: xem `FIREBASE_COMPLETE_REPORT.md`.
+  - Bộ máy đồng bộ, `firestore.rules` và cách xử lý xung đột: xem mục 10.
 - **Trợ lý AI (GĐ 4)** – chỉ hiện khi `aiConfigured`:
   - Trang `/tro-ly-ai`, 6 mục: Hỏi AI, Giải bài tập, Tạo bài tập, Phân tích học tập, Hỏi về bài học, Hỗ trợ SGK. Thanh mục dùng phím ← → Home End; mục đang mở nằm trên URL.
   - Nút "🤖 Hỏi AI vì sao sai" (`AskAiWrongButton`) ở câu sai của bài học (`QuizItem` prop `ai`), Luyện tập, Kết quả kiểm tra. Hộp thoại dùng `useModalFocus`, tiêu điểm ở tiêu đề; mở lại cùng câu không tốn lượt.
@@ -292,6 +291,23 @@ Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào v
   - Firestore Database và Security Rules (`firestore.rules`) do chủ dự án tạo và dán trên Firebase Console.
   - Không đưa Admin SDK hay service account vào frontend.
 
+**Trạng thái thực tế (kiểm tra 14/12/2026):**
+- **GitHub Pages:**
+  - `main` = `f3ddd50`, là merge của PR #2 "feat: add AI tutor to MathKids" (14/12/2026).
+  - Workflow deploy chạy thành công, cả khi push lẫn khi bấm Run workflow.
+  - Bản đang chạy đã bật AI: tệp JS có trang Trợ lý AI và địa chỉ Worker.
+- **Repository Variables:** 6 biến `VITE_FIREBASE_*` và `VITE_AI_API_URL` = `https://mathkids-ai-api.khoituantran1310.workers.dev/v1/ai`.
+- **Cloudflare Worker `mathkids-ai-api`** (workers.dev, gói Free):
+  - đã deploy; `GET /v1/health` → 200 với `bindings: { ai: true, db: true }`;
+  - CORS nhận `https://trung-son.github.io`, `http://localhost:5173`, `http://localhost:4173`;
+  - gọi không có token hoặc token giả → 401.
+  - Cấu hình (binding `AI` và `DB`, các biến, Secret `USAGE_SALT`): bảng trong `worker/README.md`.
+  - **Chưa xác nhận** bản đang chạy là bản gộp mới nhất, tức bản đã sửa kí tự ẩn trong `validate.js` (14/12/2026): `/v1/health` của mọi bản đều báo `version 1.0.0`.
+- **Firebase `mathkids-190ad`:**
+  - Auth (email + mật khẩu), Firestore và rules đều đã có trên máy chủ thật.
+  - `npm run check:firebase` 21/21 (13/12/2026, sau GĐ 4).
+- **Trợ lý AI trên production:** chủ dự án xác nhận đã hoạt động (14/12/2026).
+
 ## 9. Quy tắc làm việc
 - Đọc các file liên quan trước khi sửa. Chỉ làm đúng phạm vi được yêu cầu.
 - Ưu tiên tái sử dụng component và logic có sẵn, ví dụ `SgkReader`, `QuizItem`, các hàm trong `domain/`.
@@ -306,8 +322,51 @@ Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào v
   - Không yêu cầu trẻ cung cấp họ tên thật, ngày sinh, trường học, địa chỉ hay ảnh.
   - Dữ liệu thật dùng để kiểm thử phải được ẩn danh hoàn toàn.
 
-## 10. Tài khoản và đồng bộ (GĐ 2 – ĐÃ TRIỂN KHAI, xem `FIREBASE_COMPLETE_REPORT.md`)
+## 10. Tài khoản và đồng bộ (GĐ 2 – đang chạy trên production)
 - Đã có: Firebase Auth (email + mật khẩu), Cloud Firestore theo từng tài khoản (`users/{uid}/…`), đồng bộ nhiều thiết bị, nhập dữ liệu khách khi người dùng đồng ý.
+
+**Cấu trúc Firestore** (`services/firebase/firestoreRemote.js`, `domain/cloudDocs.js`):
+- Tài liệu gốc `users/{uid}` = { schema: 2, gen, rev, resetAt, clock, updatedAt, createdAt }.
+- 6 nhóm con:
+  - `profile/main`, `settings/main`, `progress/main`;
+  - `lessons/{lessonId}`: mỗi bài một tài liệu;
+  - `practice/{id}`: mỗi lượt luyện tập hoặc lượt chơi một tài liệu;
+  - `tests/{id}`: mỗi bài kiểm tra một tài liệu.
+- Mỗi tài liệu con có `gen` và `rev`.
+- Kéo phần đổi bằng `where('rev', '>', rev đã biết)`, không cần tạo chỉ mục. Khi không có gì mới, một lượt đồng bộ chỉ đọc tài liệu gốc.
+- Firestore không nhận `undefined`: mọi nội dung đi qua JSON. Mỗi giao dịch có tối đa `MAX_OPS_PER_COMMIT` = 400 thao tác cộng tài liệu gốc; dữ liệu lớn hơn được ghi thành nhiều phần.
+
+**Một lượt đồng bộ** (`services/sync/syncEngine.js`; Web Locks: mỗi lúc chỉ một tab đồng bộ):
+1. Đọc tài liệu gốc.
+2. Kéo các tài liệu có `rev` mới hơn (đọc toàn bộ khi là thiết bị mới hoặc khi đổi thế hệ).
+3. Gộp với bản trên máy, không ghi đè.
+4. Ghi bản gộp xuống máy.
+5. Chỉ ghi lên cloud những tài liệu có mã băm khác.
+6. Giao dịch có điều kiện: `rev` trên cloud vẫn bằng `rev` đã đọc thì ghi và tăng `rev` thêm 1; khác thì làm lại từ bước 1, tối đa 6 lượt (`MAX_PASSES`).
+7. Máy chủ xác nhận thì mới báo "Đã lưu".
+
+**Khi nào đồng bộ và cách thử lại:**
+- Đồng bộ khi: mở trang hoặc đăng nhập; 2 giây sau thay đổi cuối; máy khác ghi (`onSnapshot` tài liệu gốc); có mạng lại; mở lại tab; bấm "Đồng bộ ngay"; trước khi đăng xuất.
+- Lỗi thì thử lại sau 3, 8, 20, 45, 90, 180 giây. Lỗi quyền hoặc chưa có cơ sở dữ liệu: chờ ít nhất 60 giây.
+
+**Gộp** (`domain/merge.js`, `mergeProgress` giao hoán / kết hợp / luỹ đẳng, nên hai máy luôn hội tụ):
+- Lượt trả lời, lượt luyện tập: hợp theo ID.
+- Phần đã xong, bài đã hoàn thành: lấy thời điểm sớm nhất.
+- Bài kiểm tra: hợp rồi giữ 30 bài mới nhất.
+- Biệt danh, cài đặt: theo đồng hồ logic `clock`.
+- Thế hệ lớn hơn thắng toàn bộ.
+- Hai chủ dữ liệu khác nhau: ném `OwnerMismatchError`, không gộp.
+- Đánh đổi: máy offline học thêm trong lúc máy khác "Xoá toàn bộ tiến độ" thì phần học thêm không lên tài khoản. Phần đó được giữ lại trên máy ở `…:before-reset`.
+
+**`firestore.rules`:**
+- Chỉ `request.auth.uid == uid` đọc / ghi được `users/{uid}` và 6 nhóm con đã biết; `list` bị cấm.
+- Tài liệu gốc: tạo mới phải có `schema == 2` và `rev == 1`; mỗi lần sửa tăng `rev` **đúng 1**; `gen` không được giảm.
+- Tài liệu con: `rev` ≥ 1 và `gen` ≥ 0, đều là số nguyên; `nickname` ≤ 30 kí tự.
+- Sửa rules thì chủ dự án phải dán lại trên Firebase Console, rồi chạy `npm run check:firebase`.
+
+**sessionStorage:** `mathkids:pending-nickname` (biệt danh vừa nhập lúc đăng ký) và `mathkids:guest-import-later:<uid>` (chọn "để sau" trong phiên).
+
+**Lỗ hổng `npm audit`:** các lỗ hổng của `@grpc/grpc-js` thuộc bản Node của firebase, chỉ dùng trong `scripts/firebase-check.mjs`, không có trong bản build cho trình duyệt.
 - Bất biến khi sửa:
   - Không để người dùng đọc hay ghi dữ liệu của tài khoản khác (`firestore.rules` + uid lấy từ Firebase Auth).
   - Chỉ gộp dữ liệu khách khi người dùng xác nhận (`mergeGuestIntoAccount(…, { confirmed: true })`).
@@ -316,7 +375,7 @@ Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào v
   - Không ghi đè mù giữa máy và cloud: luôn gộp.
 - Trước khi sửa, kiểm tra trạng thái thực tế (Firestore đã tạo chưa, rules đã dán chưa) bằng `npm run check:firebase`.
 
-## 11. Trợ lý AI (GĐ 4 – xem `MATHKIDS_AI_REPORT.md`, `worker/README.md`)
+## 11. Trợ lý AI (GĐ 4 – đang chạy trên production; triển khai: `worker/README.md`)
 **Ngân sách 0 đồng (bất biến):**
 - Chỉ dùng Workers Free, Workers AI trong 10 000 Neurons/ngày miễn phí, D1 Free. Không Firebase Blaze, không bật billing, không API trả phí.
 - Hết quota thì dừng và báo dễ hiểu. **Không** tự chuyển sang mô hình hay dịch vụ khác.
@@ -335,12 +394,23 @@ Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào v
 - Không có API key ở website. Không lưu hội thoại vào Firestore / localStorage. Khách không bao giờ gửi yêu cầu.
 - Worker kiểm tra lần lượt: CORS (`ALLOWED_ORIGINS`: `https://trung-son.github.io`, `http://localhost:5173`, `http://localhost:4173`) → method / Content-Type / thân ≤ 16 KB → token RS256 → schema, câu hỏi ≤ 500 kí tự → sổ đếm D1 (20 lượt/học sinh/ngày, cách nhau 3 s, mỗi lúc 1 lượt) → Workers AI.
 - D1 chỉ lưu `SHA-256(USAGE_SALT:uid)` và các con số; xoá sau 7 ngày. Log của Worker không có nội dung câu hỏi / câu trả lời, token, UID.
+- Sổ đếm D1 (`worker/src/limits.js`, `schema.sql`). "Ngày" là ngày UTC; quota Workers AI làm mới lúc 0 giờ UTC, tức 7 giờ sáng giờ Việt Nam.
+  - `ai_user_usage` (day, user_hash, requests, last_at, inflight_until):
+    - trước khi gọi mô hình: giữ 1 lượt bằng một câu UPSERT có điều kiện;
+    - xong thì đặt `inflight_until` về 0;
+    - mô hình lỗi thì trả lại lượt.
+  - `ai_global_usage` (day, requests, neurons, reserved, failures, estimated):
+    - giữ chỗ trước số Neurons ước lượng (`reserved`);
+    - xong thì thay bằng Neurons thật tính từ `usage` của mô hình; mô hình không trả `usage` thì dùng số ước lượng và tăng `estimated`;
+    - lỗi 3036 (hết quota) thì khoá ngân sách hết ngày.
+  - Kiểm tra trên D1 Console chỉ bằng `SELECT`. Không chạy `DELETE` / `UPDATE` / `DROP`.
 - Giới hạn đã ghi rõ: Worker **không phát hiện token bị thu hồi** (≤ 1 giờ), không an toàn ngang Admin SDK.
 
 **Khi sửa:**
 - Sửa `worker/src/` thì chạy `node worker/build.mjs`, rồi `node --test scripts/tests/aiWorker*.test.mjs`.
 - Báo chủ dự án dán lại `worker/dashboard/worker.js`. Không tự deploy.
-- `src/domain/ai/format.js` dùng dấu cách không ngắt (U+00A0) trong số có nhóm nghìn: hãy viết bằng chuỗi thoát ` `, đừng gõ kí tự thật.
+- Trong mã Worker, kí tự ẩn hoặc đặc biệt (ví dụ trong regex `INVISIBLE` của `validate.js`) phải viết bằng chuỗi thoát `\uXXXX`, không dán kí tự thật: dán qua Dashboard có thể làm mất kí tự.
+- `src/domain/ai/format.js` dùng dấu cách không ngắt (U+00A0) trong số có nhóm nghìn: hãy viết bằng chuỗi thoát `\u00A0`, đừng gõ kí tự thật.
 - Kiểm thử trình duyệt của AI (65 mục) chạy bằng script **ngoài repo**:
   - build thử với `VITE_AI_API_URL` trỏ tới Worker thật chạy trong Node (D1 giả `node:sqlite`, mô hình giả);
   - thay `src/services/firebase/client.js` bằng Firebase giả qua plugin `resolveId` của Vite.
