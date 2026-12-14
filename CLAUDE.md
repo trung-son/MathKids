@@ -13,6 +13,10 @@ Hướng dẫn cho các phiên Claude Code làm việc với repository này. Tr
   - ảnh đại diện minh hoạ, trang chào mừng, điều khoản, xoá tài khoản;
   - giải thích đáp án, ôn câu sai.
   - Báo cáo: `MATHKIDS_FINAL_REPORT.md`; tiến độ việc: `MATHKIDS_WORK_CHECKLIST.md`.
+- GĐ 4 (13/12/2026) đã thêm **Trợ lý AI** (`/tro-ly-ai`): gia sư Toán lớp 2 qua Cloudflare Worker + Workers AI, gói Free, ngân sách 0 đồng (mục 11).
+  - Báo cáo: `MATHKIDS_AI_REPORT.md`; triển khai Worker: `worker/README.md`.
+  - Chỉ bật khi có `VITE_AI_API_URL` (và cấu hình Firebase); thiếu thì website chạy y như cũ, không có nút AI nào.
+  - Trạng thái 13/12/2026: code và test xong; Worker **chưa deploy** (chờ chủ dự án làm theo `worker/README.md` mục 3).
 - Khách (chưa đăng nhập): tiến độ lưu trong LocalStorage như trước.
 - Có tài khoản (Firebase Authentication, email + mật khẩu). Tiến độ của tài khoản lưu trên máy trước, rồi đồng bộ với Cloud Firestore (dự án Firebase `mathkids-190ad`). Chi tiết trong `FIREBASE_COMPLETE_REPORT.md`.
 
@@ -35,17 +39,24 @@ Phiên bản lấy từ `package.json` và `node_modules`:
   - GitHub Pages: repository Variables, được `deploy.yml` truyền vào lúc build.
   - Thiếu cấu hình thì website chạy ở chế độ khách.
 - Không dùng Firebase Analytics.
+- Trợ lý AI (GĐ 4):
+  - Cloudflare Workers (gói Free) + Workers AI (`@cf/google/gemma-4-26b-a4b-it`) + D1 (sổ đếm lượt).
+  - Mã Worker ở `worker/`: JS thuần, không thư viện, không nằm trong `package.json`.
+  - Website đọc `VITE_AI_API_URL` (địa chỉ Worker, công khai, không phải bí mật) từ `.env.local` / repository Variables.
 
 ## 3. Lệnh thường dùng
 ```bash
 npm run dev                          # http://localhost:5173 (base '/')
 npm run build                        # build vào dist/ (base '/MathKids/'), tạo thêm 404.html
 npm run validate:lessons             # kiểm tra 75 bài / 825 câu (phải báo "Không có lỗi")
-node --test scripts/tests/*.test.mjs # 172 test, không cần mạng (không có script "npm test"): trước GĐ 3 có 155, GĐ 3 thêm
-                                     #   trò chơi 8, thành tích 6, giải thích/ôn câu sai 3;
+node --test scripts/tests/*.test.mjs # 235 test, không cần mạng (không có script "npm test"): trước GĐ 3 có 155, GĐ 3 thêm
+                                     #   trò chơi 8, thành tích 6, giải thích/ôn câu sai 3 (= 172);
                                      #   tiến độ + storage 96, đồng bộ hàm thuần 18, nền tảng tài khoản 8,
-                                     #   đồng bộ nhiều thiết bị trên Firestore giả lập 15, thông báo lỗi 3, sinh câu hỏi 6, tải PDF 9
+                                     #   đồng bộ nhiều thiết bị trên Firestore giả lập 15, thông báo lỗi 3, sinh câu hỏi 6, tải PDF 9;
+                                     #   GĐ 4 thêm 63: Worker 30 (aiWorker), tệp gộp 2 (aiWorkerBundle), hàm thuần AI 17 (aiDomain),
+                                     #   dịch vụ gọi Worker 14 (aiTutor)
 npm run check:firebase               # kiểm tra trên Firebase THẬT (Auth + Firestore + Rules + xoá tài khoản); tài khoản thử @example.com, tự xoá
+node worker/build.mjs                # gộp worker/src/ → worker/dashboard/worker.js (tệp dán vào Cloudflare); quên chạy thì test AB1 báo lỗi
 ```
 Khi chạy validator, ngoại lệ duy nhất đã được duyệt là `[bai-14] “9 + 5 bằng 13”`. Đây là câu "Đúng hay sai?" cố ý sai.
 
@@ -62,7 +73,9 @@ src/
                      /kiem-tra/lam-bai, /kiem-tra/ket-qua/:resultId, /tro-choi, /tro-choi/:gameId,
                      /sgk, /sgk/:lessonId, /ho-so, /cai-dat,
                      /dang-nhap, /dang-ky, /quen-mat-khau, /dieu-khoan, /thanh-tich,
-                     /tai-khoan, /chao-mung (cần đăng nhập). Trang ít dùng được lazy-load (Suspense + PageSkeleton)
+                     /tai-khoan, /chao-mung (cần đăng nhập), /tro-ly-ai?tab=…&bai=… (Trợ lý AI).
+                     Trang ít dùng được lazy-load (Suspense + PageSkeleton).
+                     AiProvider nằm trong SessionProvider: đổi phiên thì hội thoại AI bị xoá
   data/
     curriculum.js    CHÍNH THỨC: 14 chủ đề, 75 bài, số trang SGK (theo mục lục)
     sgk.js           CHÍNH THỨC: file PDF, pageOffset (trang PDF = trang in + 1), sgkLessonPath()
@@ -82,6 +95,9 @@ src/
     cloudDocs.js       tiến độ v2 ↔ tài liệu Firestore (mỗi nhóm/bài/lượt một tài liệu), mã băm
     games.js           lượt chơi = practiceSessions kind 'game'; gameStats (mở màn theo sao), starsFor
     rewards.js         XP, cấp độ, 24 huy hiệu, chuỗi ngày, nhiệm vụ ngày/tuần – TÍNH LẠI từ hoạt động, không lưu bộ đếm
+    ai/                Trợ lý AI (hàm thuần, có test): text.js (500 kí tự, che email/SĐT, lịch sử 6 lượt), errors.js (mã lỗi → câu
+                       cho trẻ), payloads.js (dữ liệu gửi cho "vì sao sai" / bài học / SGK), insights.js (phân tích học tập bằng
+                       code), exercises.js (bài tập AI: code tạo đề + đáp án, kiểm tra lời dẫn AI), format.js (hiển thị phép tính)
   services/
     storage.js       LocalAdapter (khách): đọc/chuyển đổi/lưu tiến độ; lưu = đọc → gộp → ghi
     accountStore.js  bộ nhớ trên máy của từng tài khoản, thông tin đồng bộ, gợi ý đăng nhập
@@ -92,6 +108,7 @@ src/
     exerciseGenerator.js (sinh + chấm câu hỏi), pdfService.js (tải PDF, có cache)
     explanations.js  giải thích đáp án câu tự sinh; review.js: câu sai trong bài kiểm tra
     accountDeletion.js xoá tài khoản (xác nhận mật khẩu → dừng đồng bộ → xoá Firestore → xoá bản trên máy → xoá Auth)
+    aiTutor.js       gọi Worker AI: aiConfigured, lấy ID token mỗi lần gửi (không lưu), hạn giờ 35 s, huỷ, 401 → làm mới + thử lại 1 lần
   games/             catalog.js (8 trò, lazy), logic/ (sinh câu hỏi + luật, có test), GameShell.jsx, kit.jsx, sound.js,
                      race/ kingdom/ market/ clock/ shapes/ detective/ bubbles/ obstacle/
   context/
@@ -100,15 +117,24 @@ src/
     SessionContext.jsx   chọn phiên khách hoặc tài khoản; đổi phiên thì tạo lại ProgressProvider (key); useSync()
     ThemeContext.jsx     sáng/tối, khóa mathkids:theme
     ToastContext.jsx     thông báo nổi + pháo giấy (useToast().notify / celebrate); hiện tối đa 3 (≤ 760px: 2), còn lại xếp hàng
+    AiContext.jsx        hội thoại AI CHỈ trong bộ nhớ; mỗi lúc 1 yêu cầu, cách nhau ≥ 3 s; khách / chưa cấu hình không bao giờ gửi
   components/
     lesson/          QuizItem (Kiểm tra / Làm lại / Enter), DiscoveryStepper, ExampleCard, LessonFigure
     sgk/             PdfPageViewer, SgkReader (trình đọc dùng chung), SgkModal (cửa sổ nổi)
     account/         AuthShell, AccountWidgets (nút trạng thái đồng bộ, RequireAuth, hộp thoại nhập tiến độ khách), AvatarPicker
     rewards/         RewardWidgets (LevelCard, StreakCard, QuestList, BadgeGrid, RewardsWatcher – thông báo khi nhận thưởng)
+    ai/              AiChat (khung trò chuyện), AiThread, AiRichText, AiExplain (nút "🤖 Hỏi AI vì sao sai" + hộp thoại),
+                     AiGate (lời mời đăng nhập), AiInsightsPanel, AiExerciseLab, LessonPicker, aiConstants
     curriculum/, exercises/, games/, layout/, ui/, illustrations/
-  pages/             mỗi trang một file (LessonPage = học từng phần; SgkViewerPage = SGK độc lập)
+  pages/             mỗi trang một file (LessonPage = học từng phần; SgkViewerPage = SGK độc lập; AiHubPage = Trợ lý AI, 6 mục)
   styles/            tokens, global, components, layout, pages, lesson, exercises, account,
-                     theme (design system v2 + hoạt ảnh), games, rewards
+                     theme (design system v2 + hoạt ảnh), games, rewards, ai
+worker/              Cloudflare Worker của Trợ lý AI (KHÔNG nằm trong bản build website)
+  src/               index.js (thứ tự kiểm tra, /v1/health, POST /v1/ai), http.js (CORS, giới hạn thân), auth.js (xác minh
+                     Firebase ID token RS256), validate.js (schema 7 chế độ), limits.js (sổ đếm D1), prompts.js, ai.js, messages.js
+  schema.sql         2 bảng D1 (chỉ sổ đếm, UID đã băm)
+  build.mjs          gộp src/ → dashboard/worker.js (tệp dán vào Cloudflare Dashboard)
+  README.md          hướng dẫn triển khai trên Dashboard, bảo mật, API
 vite.config.js       base '/MathKids/' khi build, '/' khi dev; plugin chép index.html → 404.html
 .github/workflows/deploy.yml   GitHub Pages (truyền biến VITE_FIREBASE_* từ repository Variables)
 firestore.rules      Firestore Security Rules (dán vào Firebase Console)
@@ -146,6 +172,8 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
 | `mathkids:theme` | Giao diện sáng/tối. Giữ nguyên, không đụng tới |
 | `mathkids:sgk-zoom` | Mức zoom PDF SGK. Giữ nguyên, không đụng tới |
 | `mathkids:sound` | Bật/tắt âm thanh trò chơi (`on` / `off`, mặc định tắt) – chỉ trên máy |
+
+Trợ lý AI (GĐ 4) **không** thêm khoá LocalStorage / sessionStorage nào và không đọc / ghi Firestore. Hội thoại và ID token chỉ nằm trong bộ nhớ.
 
 **Trường bổ sung của v2 (GĐ 2):**
 - `owner`: chủ dữ liệu. Hai chủ khác nhau thì không gộp.
@@ -237,6 +265,13 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
   - Đăng nhập trên máy có tiến độ khách thì hộp thoại hỏi có nhập vào tài khoản không. Không tự nhập; tiêu điểm ở tiêu đề, nên Enter không tự chọn.
   - Đăng xuất sẽ đồng bộ trước; còn thay đổi chưa lên cloud thì cảnh báo.
   - Bộ máy đồng bộ, `firestore.rules` và cách xử lý xung đột: xem `FIREBASE_COMPLETE_REPORT.md`.
+- **Trợ lý AI (GĐ 4)** – chỉ hiện khi `aiConfigured`:
+  - Trang `/tro-ly-ai`, 6 mục: Hỏi AI, Giải bài tập, Tạo bài tập, Phân tích học tập, Hỏi về bài học, Hỗ trợ SGK. Thanh mục dùng phím ← → Home End; mục đang mở nằm trên URL.
+  - Nút "🤖 Hỏi AI vì sao sai" (`AskAiWrongButton`) ở câu sai của bài học (`QuizItem` prop `ai`), Luyện tập, Kết quả kiểm tra. Hộp thoại dùng `useModalFocus`, tiêu điểm ở tiêu đề; mở lại cùng câu không tốn lượt.
+  - Nút "🤖 Hỏi AI về bài này" ở đầu bài; thẻ ở Trang chủ; mục ở thanh bên.
+  - **Thanh điều hướng dưới của điện thoại giữ đúng 6 cột.** Nút 🤖 ở thanh trên chỉ hiện ở 420–760 px (chữ lớn: 440–760 px), vì ở 360 px thanh trên đã kín chỗ (đo 13/12/2026).
+  - Khung trò chuyện: Enter gửi, Shift+Enter xuống dòng; Enter khi đang gõ bằng IME, khi giữ phím hoặc khi ô trống thì không làm gì. `useEnterKey` của trang bỏ qua Enter khi có hộp thoại (`aria-modal`).
+  - Khách: xem giới thiệu, Phân tích và Tạo bài tập phần code; chỗ cần AI hiện lời mời đăng nhập (`AiGate`).
 
 ## 8. Triển khai
 - Repository: https://github.com/trung-son/MathKids (nhánh `main`)
@@ -249,6 +284,9 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
   - Plugin tạo `404.html`.
 - Không chuyển sang Vercel hay nền tảng khác.
 - Không viết đường dẫn tuyệt đối dạng `href="/..."` thô. Dùng `<Link>` hoặc `BASE_URL`.
+- Trợ lý AI:
+  - Website bật AI khi repository Variable `VITE_AI_API_URL` có giá trị (`deploy.yml` truyền vào lúc build). Xoá biến rồi build lại là AI tắt.
+  - Worker **không** được `deploy.yml` triển khai: chủ dự án dán `worker/dashboard/worker.js` trên Cloudflare Dashboard (`worker/README.md` mục 3). Không tự deploy Worker.
 - Firebase:
   - Cấu hình nằm ở repository Variables `VITE_FIREBASE_*` (GitHub → Settings → Secrets and variables → Actions → Variables).
   - Firestore Database và Security Rules (`firestore.rules`) do chủ dự án tạo và dán trên Firebase Console.
@@ -277,6 +315,35 @@ firestore.rules      Firestore Security Rules (dán vào Firebase Console)
   - Chỉ báo "đã đồng bộ" khi máy chủ đã xác nhận giao dịch.
   - Không ghi đè mù giữa máy và cloud: luôn gộp.
 - Trước khi sửa, kiểm tra trạng thái thực tế (Firestore đã tạo chưa, rules đã dán chưa) bằng `npm run check:firebase`.
+
+## 11. Trợ lý AI (GĐ 4 – xem `MATHKIDS_AI_REPORT.md`, `worker/README.md`)
+**Ngân sách 0 đồng (bất biến):**
+- Chỉ dùng Workers Free, Workers AI trong 10 000 Neurons/ngày miễn phí, D1 Free. Không Firebase Blaze, không bật billing, không API trả phí.
+- Hết quota thì dừng và báo dễ hiểu. **Không** tự chuyển sang mô hình hay dịch vụ khác.
+- Danh sách mô hình cho phép ở `worker/src/ai.js` chỉ gồm mô hình chạy trong gói Free. Không thêm mô hình cần gói trả phí.
+- Ngân sách tự đặt 8 000 Neurons/ngày (tối đa 9 500), kiểm tra **trước** khi gọi mô hình. Không nói "miễn phí vô hạn".
+
+**Code quyết định, AI diễn đạt:**
+- Đáp án luôn lấy từ `answerText(q)` của MathKids. AI không đổi đáp án, điểm, kết quả kiểm tra hay tiến độ; không có đường nào để AI ghi tiến độ.
+- Bài tập AI: đề và đáp án do code tạo và kiểm tra (`domain/ai/exercises.js`). AI chỉ viết câu dẫn, phải qua `validateIntro`. Không ghi tiến độ.
+- Phân tích: code tính (`insights.js`); AI chỉ diễn đạt số liệu đã tính. Dưới 15 câu trả lời thì không kết luận.
+- Bài học / SGK: chỉ gửi nội dung MathKids tự viết, số trang, tên mục. **Không gửi PDF SGK.**
+
+**Bảo mật, quyền riêng tư:**
+- ID token chỉ lấy khi gửi và chỉ nằm trong header `Authorization`. Không lưu (localStorage, biến toàn cục), không log, không gửi cho mô hình.
+- 401 thì làm mới token và thử lại đúng 1 lần.
+- Không có API key ở website. Không lưu hội thoại vào Firestore / localStorage. Khách không bao giờ gửi yêu cầu.
+- Worker kiểm tra lần lượt: CORS (`ALLOWED_ORIGINS`: `https://trung-son.github.io`, `http://localhost:5173`, `http://localhost:4173`) → method / Content-Type / thân ≤ 16 KB → token RS256 → schema, câu hỏi ≤ 500 kí tự → sổ đếm D1 (20 lượt/học sinh/ngày, cách nhau 3 s, mỗi lúc 1 lượt) → Workers AI.
+- D1 chỉ lưu `SHA-256(USAGE_SALT:uid)` và các con số; xoá sau 7 ngày. Log của Worker không có nội dung câu hỏi / câu trả lời, token, UID.
+- Giới hạn đã ghi rõ: Worker **không phát hiện token bị thu hồi** (≤ 1 giờ), không an toàn ngang Admin SDK.
+
+**Khi sửa:**
+- Sửa `worker/src/` thì chạy `node worker/build.mjs`, rồi `node --test scripts/tests/aiWorker*.test.mjs`.
+- Báo chủ dự án dán lại `worker/dashboard/worker.js`. Không tự deploy.
+- `src/domain/ai/format.js` dùng dấu cách không ngắt (U+00A0) trong số có nhóm nghìn: hãy viết bằng chuỗi thoát ` `, đừng gõ kí tự thật.
+- Kiểm thử trình duyệt của AI (65 mục) chạy bằng script **ngoài repo**:
+  - build thử với `VITE_AI_API_URL` trỏ tới Worker thật chạy trong Node (D1 giả `node:sqlite`, mô hình giả);
+  - thay `src/services/firebase/client.js` bằng Firebase giả qua plugin `resolveId` của Vite.
 
 ## Ghi chú chưa xác minh / lưu ý
 - Kiểm thử trình duyệt (Puppeteer) từng chạy ở các phiên trước bằng script nằm **ngoài repo**. Repo không có script e2e. Nếu cần kiểm thử trình duyệt, phải viết lại.

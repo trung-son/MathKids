@@ -87,6 +87,22 @@ Nhánh làm việc: `chore/firebase-deployment` (không tạo nhánh mới, khô
 - ✅ README.md, CLAUDE.md (thông báo theo nguồn thay đổi, hàng đợi toast, `check:firebase` có xoá tài khoản).
 - ✅ `MATHKIDS_FINAL_REPORT.md`: bảng tổng kết, kết quả kiểm thử, hạn chế, việc chủ dự án cần làm.
 
+## 11. Trợ lý AI (GĐ 4 – xem `MATHKIDS_AI_REPORT.md`)
+- ✅ Worker `worker/` (Cloudflare Workers Free): CORS, kiểm tra token RS256, schema 7 chế độ, sổ đếm D1, ngân sách Neurons, lời nhắc gia sư lớp 2; tệp gộp `worker/dashboard/worker.js`.
+- ✅ Web:
+  - `aiTutor.js`, `AiContext`, `domain/ai/`;
+  - trang `/tro-ly-ai` (6 mục);
+  - nút "Hỏi AI vì sao sai" (bài học, luyện tập, kết quả kiểm tra), nút trong bài học, thẻ Trang chủ, mục thanh bên, nút 🤖 thanh trên (420–760 px);
+  - mục "Trợ lý AI" ở trang Điều khoản (khi AI bật).
+- ✅ Kiểm thử:
+  - test Node 235/235 (63 test AI);
+  - E2E AI trên trình duyệt (Worker thật trong Node, mô hình giả);
+  - tệp Worker với token Firebase thật 12/12;
+  - regression trình duyệt khi AI tắt và khi AI bật.
+- ⏳ Chủ dự án làm trên Cloudflare / GitHub: sao lưu Worker cũ → D1 + `schema.sql` → binding `DB`, `AI` → biến + Secret `USAGE_SALT` → dán `worker/dashboard/worker.js` → `/v1/health` → Variable `VITE_AI_API_URL`.
+- ⏳ Sau khi deploy: thử thật với tài khoản `@example.com` tạm, đo Neurons/lượt, đánh giá tiếng Việt của mô hình.
+- ⚠️ Chưa bật: nhận diện ảnh (chưa xác minh cách tính Neurons cho ảnh), lưu lịch sử trò chuyện (không làm ở bản đầu).
+
 ## Nhật kí
 - 13/12: xong nền tảng dữ liệu, 8 trò chơi (logic + giao diện), thành tích, design system v2 (theme.css), trang chủ/hồ sơ/chào mừng/điều khoản/xoá tài khoản, luyện tập (giải thích, ôn câu sai, làm lại), kiểm tra (số câu, gợi ý ôn), SGK (chọn tập). Đang kiểm thử.
 - 13/12 (soát lại + kiểm thử cuối):
@@ -94,3 +110,7 @@ Nhánh làm việc: `chore/firebase-deployment` (không tạo nhánh mới, khô
   - sửa tương phản do giao diện mới; thêm hàng đợi toast (không che màn kết quả trên điện thoại);
   - `deleteAccount` nhận `deps` để `check:firebase` kiểm đúng hàm của website trên Firebase thật;
   - chạy đủ các bộ kiểm thử (mục 9), viết báo cáo cuối. Không commit / push.
+- 13/12 (GĐ 4 – Trợ lý AI):
+  - xong Worker + web + tài liệu (mục 11);
+  - sửa sau E2E: thanh trên tràn ở 360 px (nút 🤖 chỉ hiện khi vừa chỗ), phép tính dài tràn bong bóng, phím mũi tên trên thanh mục, Enter khi ô trống, dấu cách không ngắt bị mất khi ghi tệp.
+  - Không commit / push / deploy.

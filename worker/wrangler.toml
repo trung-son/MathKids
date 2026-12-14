@@ -1,0 +1,28 @@
+# Cấu hình Worker cho Wrangler (TUỲ CHỌN – chỉ khi triển khai bằng dòng lệnh).
+# Cách được khuyên dùng: Cloudflare Dashboard + tệp worker/dashboard/worker.js (xem worker/README.md).
+# Không ghi bí mật (USAGE_SALT…) vào tệp này: đặt bằng `npx wrangler secret put USAGE_SALT` hoặc trong Dashboard.
+# Lưu ý: tệp .dev.vars của Wrangler KHÔNG bị .gitignore chặn – đừng tạo tệp đó trong repo.
+
+name = "mathkids-ai-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mathkids-ai"
+database_id = "DIEN-ID-CO-SO-DU-LIEU-D1-CUA-BAN"
+
+[vars]
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+FIREBASE_PROJECT_ID = "mathkids-190ad"
+ALLOWED_ORIGINS = "https://trung-son.github.io,http://localhost:5173,http://localhost:4173"
+AI_USER_DAILY_LIMIT = "20"
+AI_MIN_INTERVAL_MS = "3000"
+AI_MAX_QUESTION_CHARS = "500"
+AI_DAILY_NEURON_BUDGET = "8000"
+AI_DAILY_GLOBAL_MAX_REQUESTS = "400"
+AI_TIMEOUT_MS = "25000"

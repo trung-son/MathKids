@@ -13,6 +13,7 @@ import QuizItem from '../components/lesson/QuizItem.jsx';
 import DiscoveryStepper from '../components/lesson/DiscoveryStepper.jsx';
 import ExampleCard from '../components/lesson/ExampleCard.jsx';
 import SgkModal from '../components/sgk/SgkModal.jsx';
+import { aiConfigured } from '../services/aiTutor.js';
 import { useEnterKey, focusFirstAnswer } from '../hooks/useEnterKey.js';
 import NotFoundPage from './NotFoundPage.jsx';
 
@@ -119,6 +120,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
   // SGK mở trong cửa sổ nổi chung của trang bài (LessonPage); ghi nhận "đã mở" như trước – không phải điều kiện hoàn thành
   const openSgkModal = (pg) => openSgk(pg, () => markTextbookOpened(lesson.id));
   const record = (qid) => (ok) => recordLessonAnswer(lesson.id, qid, ok);
+  const aiInfo = { source: 'lesson', lessonTitle: `Bài ${lesson.number}. ${lesson.title}` }; // nút "Hỏi AI vì sao sai" (chỉ giải thích)
   const attemptedIn = (list) => list.filter((q) => act.answers[q.id] != null).length;
   const questions = lessonQuestions(content);
   const correct = questions.filter((q) => act.answers[q.id] === true).length;
@@ -232,7 +234,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
         <p className="lead">{content.warmUp.text}</p>
         <LessonFigure figure={content.warmUp.figure} />
         {content.warmUp.question && (
-          <QuizItem question={content.warmUp.question} label="Thử sức" previous={act.answers[content.warmUp.question.id]} onResult={record(content.warmUp.question.id)} />
+          <QuizItem question={content.warmUp.question} label="Thử sức" previous={act.answers[content.warmUp.question.id]} onResult={record(content.warmUp.question.id)} ai={aiInfo} />
         )}
       </>
     ),
@@ -271,7 +273,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
         <p className="muted small">Em làm từng câu rồi bấm “Kiểm tra”. Đã làm {attemptedIn(content.practice)}/{content.practice.length} câu · Đã đúng {practiceCorrect}/{content.practice.length} câu.</p>
         <div className="quiz-grid">
           {content.practice.map((q, i) => (
-            <QuizItem key={q.id} question={q} label={`Câu ${i + 1}${newLabel(q)}`} previous={act.answers[q.id]} onResult={record(q.id)} />
+            <QuizItem key={q.id} question={q} label={`Câu ${i + 1}${newLabel(q)}`} previous={act.answers[q.id]} onResult={record(q.id)} ai={aiInfo} />
           ))}
         </div>
         {hasPractice && (
@@ -287,7 +289,7 @@ function VerifiedLesson({ lesson, content, openSgk }) {
         <p className="muted small">Dùng điều đã học để giải bài toán trong cuộc sống. Đã làm {attemptedIn(content.application)}/{content.application.length} bài.</p>
         <div className="stack">
           {content.application.map((q, i) => (
-            <QuizItem key={q.id} question={q} label={`Bài toán ${i + 1}${newLabel(q)}`} previous={act.answers[q.id]} onResult={record(q.id)} />
+            <QuizItem key={q.id} question={q} label={`Bài toán ${i + 1}${newLabel(q)}`} previous={act.answers[q.id]} onResult={record(q.id)} ai={aiInfo} />
           ))}
         </div>
       </>
@@ -418,9 +420,12 @@ export default function LessonPage() {
             {status === 'in-progress' && <span className="badge badge--info lesson-hero__status">▶ Đang học · phần {lessonCursor(lesson.id).start + 1}/{TOTAL}</span>}
           </div>
         </div>
-        <div className="lesson-hero__actions">
+        <div className={`lesson-hero__actions ${aiConfigured ? 'lesson-hero__actions--ai' : ''}`}>
           {/* SGK luôn xem tự do; chỉ tính "đã mở SGK" khi phần Sách giáo khoa của bài đã mở (luật trong sequence.js) */}
           <Link to={sgkLessonPath(lesson.id)} className="btn btn--ghost sgk-hero-btn" onClick={openSgk(lesson.page, recordSgk)}>📖 Xem SGK</Link>
+          {aiConfigured && (
+            <Link to={`/tro-ly-ai?tab=bai-hoc&bai=${lesson.id}`} className="btn btn--ghost ai-hero-btn">🤖 Hỏi AI về bài này</Link>
+          )}
         </div>
       </header>
 

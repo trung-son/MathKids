@@ -12,6 +12,7 @@ import { SampleBadge } from '../components/ui/DataBadge.jsx';
 import { useEnterKey, isPlainEnter, isAnswerSubmitTarget, focusFirstAnswer, noteEnterAction } from '../hooks/useEnterKey.js';
 import { explainQuestion } from '../services/explanations.js';
 import { wrongTestQuestions } from '../services/review.js';
+import { AskAiWrongButton } from '../components/ai/AiExplain.jsx';
 
 
 const PRAISE = ['Giỏi quá! 🎉', 'Chính xác! ⭐', 'Tuyệt vời! 🌟', 'Đúng rồi! 👏'];
@@ -165,6 +166,7 @@ export default function PracticeSessionPage() {
                 <div>{qq.prompt} {qq.tokens && <span className="muted">({qq.tokens.map((t) => (t.startsWith?.('__') ? '…' : t)).join(' ')})</span>}</div>
                 {!checked[qq.id] && <div className="small">Đáp án đúng: <strong>{answerText(qq)}</strong></div>}
                 {!checked[qq.id] && explainQuestion(qq) && <div className="small explain">💡 {explainQuestion(qq)}</div>}
+                {!checked[qq.id] && <AskAiWrongButton question={qq} response={responses[qq.id]} source="practice" className="review-list__ai" />}
               </div>
             </li>
           ))}
@@ -207,6 +209,7 @@ export default function PracticeSessionPage() {
               <strong>{checked[q.id] ? PRAISE[index % PRAISE.length] : ENCOURAGE[index % ENCOURAGE.length]}</strong>
               {!checked[q.id] && <div className="small">Đáp án đúng: <strong>{answerText(q)}</strong></div>}
               {explainQuestion(q) && <div className="small explain">💡 <span className="explain__label">Cách làm:</span> {explainQuestion(q)}</div>}
+              {!checked[q.id] && <AskAiWrongButton question={q} response={responses[q.id]} source="practice" className="feedback__ai" />}
             </div>
             <button type="button" className="btn" onClick={onNext}>
               {index < questions.length - 1 ? 'Câu tiếp theo →' : 'Xem kết quả 🏁'}

@@ -8,6 +8,7 @@ import { EmptyState } from '../components/ui/StateView.jsx';
 import { SampleBadge } from '../components/ui/DataBadge.jsx';
 import { explainQuestion } from '../services/explanations.js';
 import { getLesson } from '../data/curriculum.js';
+import { AskAiWrongButton } from '../components/ai/AiExplain.jsx';
 
 function verdict(score) {
   if (score >= 9) return 'Xuất sắc! Em thật giỏi! 🏆';
@@ -102,6 +103,7 @@ export default function TestResultPage() {
               <div className="small">Em trả lời: <strong>{responseText(q, response)}</strong></div>
               {!correct && <div className="small">Đáp án đúng: <strong>{answerText(q)}</strong></div>}
               {!correct && explainQuestion(q) && <div className="small explain">💡 <span className="explain__label">Cách làm:</span> {explainQuestion(q)}</div>}
+              {!correct && <AskAiWrongButton question={q} response={response} source="test" lessonTitle={q.lessonId && getLesson(q.lessonId) ? `Bài ${getLesson(q.lessonId).number}. ${getLesson(q.lessonId).title}` : undefined} className="review-list__ai" />}
             </div>
           </li>
         ))}
