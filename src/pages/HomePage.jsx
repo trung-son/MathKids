@@ -14,6 +14,7 @@ import TopicCard from '../components/curriculum/TopicCard.jsx';
 import GameCard from '../components/games/GameCard.jsx';
 import { SampleBadge } from '../components/ui/DataBadge.jsx';
 import { LevelCard, StreakCard, QuestList, BadgeGrid } from '../components/rewards/RewardWidgets.jsx';
+import { aiConfigured } from '../services/aiTutor.js';
 
 function greetingByHour() {
   const h = new Date().getHours();
@@ -120,6 +121,22 @@ export default function HomePage() {
         <QuestList title="Nhiệm vụ hôm nay" quests={rewards.daily.quests} bonus={XP_RULES.dailyQuest} />
         <StreakCard rewards={rewards} />
       </div>
+
+      {/* ---------- Trợ lý AI (chỉ khi đã bật) ---------- */}
+      {aiConfigured && (
+        <section className="card ai-home" aria-labelledby="h-ai">
+          <span className="ai-home__art" aria-hidden="true">🤖</span>
+          <div className="ai-home__text">
+            <h2 id="h-ai">Trợ lý AI MathKids</h2>
+            <p>Gia sư Toán gợi ý từng bước nhỏ: hỏi bài, giải bài tập, xem em cần ôn chủ đề nào.{isGuest ? ' Đăng nhập để hỏi Trợ lý nhé.' : ''}</p>
+          </div>
+          <div className="row ai-home__links">
+            <Link to="/tro-ly-ai?tab=hoi-ai" className="btn btn--explore btn--sm">💬 Hỏi AI</Link>
+            <Link to="/tro-ly-ai?tab=giai-bai" className="btn btn--ghost btn--sm">🧩 Giải bài tập</Link>
+            <Link to="/tro-ly-ai?tab=phan-tich" className="btn btn--ghost btn--sm">📊 Phân tích học tập</Link>
+          </div>
+        </section>
+      )}
 
       {/* ---------- Chủ đề ---------- */}
       <section className="section" aria-labelledby="h-topics">

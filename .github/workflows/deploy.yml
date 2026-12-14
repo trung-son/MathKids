@@ -46,6 +46,8 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          # Trợ lý AI: địa chỉ Cloudflare Worker (…/v1/ai). Bỏ trống → AI tắt, website chạy như cũ.
+          VITE_AI_API_URL: ${{ vars.VITE_AI_API_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

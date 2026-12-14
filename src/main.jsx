@@ -11,6 +11,7 @@ import './styles/account.css';
 import './styles/theme.css';
 import './styles/games.css';
 import './styles/rewards.css';
+import './styles/ai.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

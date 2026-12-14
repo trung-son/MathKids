@@ -4,6 +4,7 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import PageSkeleton from './components/ui/PageSkeleton.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { SessionProvider } from './context/SessionContext.jsx';
+import { AiProvider } from './context/AiContext.jsx';
 import { STORAGE_KEY, createLocalAdapter } from './services/storage.js';
 import { LESSON_SPECS, ADDED_QUESTION_IDS } from './services/lessonSpecs.js';
 import { ThemeProvider } from './context/ThemeContext.jsx';
@@ -34,6 +35,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const WelcomePage = lazy(() => import('./pages/WelcomePage.jsx'));
 const TermsPage = lazy(() => import('./pages/TermsPage.jsx'));
+const AiHubPage = lazy(() => import('./pages/AiHubPage.jsx'));
 const L = (el) => <Suspense fallback={<PageSkeleton />}>{el}</Suspense>;
 
 /**
@@ -41,6 +43,8 @@ const L = (el) => <Suspense fallback={<PageSkeleton />}>{el}</Suspense>;
  * storageKey: khoá ProgressProvider theo dõi để đồng bộ giữa các tab.
  * GĐ 2: SessionProvider chọn phiên khách (adapter này) hoặc phiên tài khoản (bộ nhớ riêng của tài khoản + đồng bộ Firestore)
  * theo trạng thái đăng nhập (AuthProvider – Firebase Authentication).
+ * Trợ lý AI: AiProvider nằm BÊN TRONG phiên (con của ProgressProvider có key theo phiên) → đổi tài khoản / đăng xuất thì
+ * hội thoại (chỉ trong bộ nhớ) bị xoá và yêu cầu đang chạy bị huỷ.
  */
 const guestAdapter = {
   ...createLocalAdapter({ specs: LESSON_SPECS, addedIds: ADDED_QUESTION_IDS }),
@@ -60,6 +64,7 @@ export default function App() {
       <ToastProvider>
       <AuthProvider>
       <SessionProvider guestAdapter={guestAdapter}>
+      <AiProvider>
         <ErrorBoundary>
           <Routes>
             <Route element={<AppLayout />}>
@@ -76,6 +81,7 @@ export default function App() {
               <Route path="thanh-tich" element={L(<AchievementsPage />)} />
               <Route path="sgk" element={L(<SgkPage />)} />
               <Route path="sgk/:lessonId" element={L(<SgkViewerPage />)} />
+              <Route path="tro-ly-ai" element={L(<AiHubPage />)} />
               <Route path="ho-so" element={<ProfilePage />} />
               <Route path="cai-dat" element={<SettingsPage />} />
               <Route path="dang-nhap" element={L(<LoginPage />)} />
@@ -88,6 +94,7 @@ export default function App() {
             </Route>
           </Routes>
         </ErrorBoundary>
+      </AiProvider>
       </SessionProvider>
       </AuthProvider>
       </ToastProvider>

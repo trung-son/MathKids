@@ -4,14 +4,17 @@ import LessonFigure from './LessonFigure.jsx';
 import AssumedBadge from './AssumedBadge.jsx';
 import { checkAnswer, isAnswered, answerText } from '../../services/exerciseGenerator.js';
 import { isPlainEnter, isAnswerSubmitTarget, noteEnterAction } from '../../hooks/useEnterKey.js';
+import { AskAiWrongButton } from '../ai/AiExplain.jsx';
 
 /**
  * Một câu hỏi "kiểm tra hiểu bài" trong trang bài học:
  * làm → Kiểm tra → xem giải thích → có thể làm lại.
  * Phím Enter trong ô nhập đáp án, hoặc trên phương án đã chọn = bấm "Kiểm tra" (cùng hàm check, chỉ khi nút Kiểm tra
  * đang bấm được). Sau khi kiểm tra, Enter tiếp theo do trang bài học xử lý (câu chưa làm kế tiếp hoặc "Tiếp tục").
+ * ai (tuỳ chọn) = { source, lessonTitle }: câu làm sai có thêm nút "🤖 Hỏi AI vì sao sai" (chỉ hiện khi Trợ lý AI đã bật;
+ * AI chỉ giải thích – đáp án, kết quả chấm và tiến độ vẫn do MathKids quyết định).
  */
-export default function QuizItem({ question, label, previous, onResult }) {
+export default function QuizItem({ question, label, previous, onResult, ai }) {
   const [response, setResponse] = useState(undefined);
   const [result, setResult] = useState(null); // null | true | false
   const [matchActive, setMatchActive] = useState(null);
@@ -85,6 +88,9 @@ export default function QuizItem({ question, label, previous, onResult }) {
               <strong>{result ? 'Đúng rồi! Giỏi quá! 🎉' : 'Chưa đúng, em xem lại nhé! 💪'}</strong>
               {!result && <div className="small">Đáp án: <strong>{answerText(question)}</strong></div>}
               {question.explain && <div className="small">{question.explain}</div>}
+              {!result && ai && (
+                <AskAiWrongButton question={question} response={response} lessonTitle={ai.lessonTitle} source={ai.source || 'lesson'} className="quiz__ai" />
+              )}
             </div>
             <button key="retry" type="button" className="btn btn--ghost btn--sm quiz__retry" onClick={retry}>↺ Làm lại</button>
           </>

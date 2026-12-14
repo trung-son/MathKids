@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { MAIN_NAV, ACCOUNT_NAV } from '../../data/navigation.js';
+import { MAIN_NAV, ACCOUNT_NAV, AI_NAV } from '../../data/navigation.js';
+import { aiConfigured } from '../../services/aiTutor.js';
 import { useProgress } from '../../context/ProgressContext.jsx';
 import ProgressBar from '../ui/ProgressBar.jsx';
 import Logo from './Logo.jsx';
@@ -36,6 +37,7 @@ export default function AppLayout() {
         <Logo />
         <nav className="nav" aria-label="Mục chính">
           {MAIN_NAV.map((item) => <SideLink key={item.to} item={item} />)}
+          {aiConfigured && <SideLink item={AI_NAV} />}
           <div className="nav__label">Tài khoản</div>
           {ACCOUNT_NAV.map((item) => <SideLink key={item.to} item={item} />)}
         </nav>
@@ -63,6 +65,9 @@ export default function AppLayout() {
             {avatar ? <span aria-hidden="true">{avatar.icon}</span> : (name[0] || '🙂').toUpperCase()}
           </Link>
           <ThemeToggle />
+          {/* Trợ lý AI trên điện thoại (thanh bên bị ẩn; thanh dưới giữ nguyên 6 mục): chỉ hiện khi vừa chỗ – 420–760 px,
+              chữ lớn 440–760 px (styles/ai.css); 360 px thì thanh trên đã kín chỗ nên nút ẩn */}
+          {aiConfigured && <Link to="/tro-ly-ai" className="icon-btn topbar__ai" aria-label="Trợ lý AI" title="Trợ lý AI">🤖</Link>}
           <Link to="/cai-dat" className="icon-btn" aria-label="Cài đặt" title="Cài đặt">⚙️</Link>
         </header>
 
