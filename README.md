@@ -97,16 +97,12 @@ src/
 - Câu hỏi trong Bài tập, Kiểm tra và Trò chơi được máy **tự sinh** theo phạm vi kiến thức. Chúng có nhãn 🧪, không phải câu hỏi trong sách.
 - Tiến độ học được lưu trong LocalStorage (khách) hoặc trên máy + Firestore (tài khoản).
   - Dữ liệu cũ (v1) được sao lưu và chuyển đổi, không bao giờ bị xoá.
-  - Xem `CLAUDE.md` (mục 6) và `FIREBASE_COMPLETE_REPORT.md`.
+  - Xem `CLAUDE.md` (mục 6 và 10).
 - XP, cấp độ, huy hiệu, chuỗi ngày được **tính lại** từ hoạt động đã lưu. Tải lại trang hay đồng bộ nhiều thiết bị không làm cộng trùng.
 
 ## Tài liệu
 
 - `CLAUDE.md` – hướng dẫn kĩ thuật cho người (và trợ lí AI) phát triển tiếp.
-- `MATHKIDS_FINAL_REPORT.md` – báo cáo tổng kết giai đoạn hoàn thiện toàn diện.
-- `FIREBASE_COMPLETE_REPORT.md` – kiến trúc tài khoản, đồng bộ, Security Rules.
-- `MATHKIDS_AI_REPORT.md` – Trợ lý AI: kiến trúc, bảo mật, hạn mức miễn phí, kết quả kiểm thử, rủi ro, hướng dẫn sử dụng.
 - `worker/README.md` – triển khai Worker của Trợ lý AI trên Cloudflare Dashboard.
-- `MATHKIDS_WORK_CHECKLIST.md` – checklist công việc theo dõi qua nhiều phiên.
 
 Bản quyền sách giáo khoa thuộc nhà xuất bản. Quyền sử dụng và phân phối các file PDF trong `References/` và `public/sgk/` **chưa được xác minh**: cần kiểm tra trước khi phát hành công khai rộng rãi.
